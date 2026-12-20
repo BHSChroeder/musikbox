@@ -163,9 +163,9 @@ const Admin = (() => {
         skipRender = false;
         renderSingles();
         input.value = "";
-        let text = `${result.imported} Titel importiert`;
-        if (result.skipped) text += `, ${result.skipped} übersprungen (kein freier Platz)`;
-        Jukebox.toast(text);
+        // Gleiche Zusammenfassung wie beim Musikordner, z. B.
+        // "12 neu, 1 gegen Remaster getauscht, 3 doppelt (nicht benutzt)"
+        Jukebox.toast(`Hinzugefügt: ${Folder.describe(result)}`);
         showStorageInfo();
     });
 

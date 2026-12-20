@@ -115,43 +115,42 @@ const Library = (() => {
         notify();
     }
 
-    // Mehrere Dateien importieren.
-    // targetNr (optional): genau eine Datei auf genau diesen Platz legen.
-    // Rueckgabe: { imported, skipped }
+    // Dateien hinzufuegen ("Einzelne Dateien hinzufuegen" in der Verwaltung –
+    // auf Android/Handy der einzige Weg, weil es dort keinen Musikordner gibt).
+    //
+    //  targetNr = null: beliebig viele Dateien. Es gelten dieselben Regeln wie
+    //    beim Musikordner (siehe placeFresh): Doppelte nur einmal, Remaster
+    //    gewinnt, zufaellig gemischt, Nummer im Dateinamen nur wenn frei.
+    //  targetNr = Nummer: genau EINE Datei bewusst auf genau diesen Platz legen
+    //    ("Datei…" / "Tauschen" bei einer Nummer). Ersetzt, was dort liegt.
+    //    Solche Lieder (source "manual") werden nie als Dublette aussortiert.
+    //
+    // Rueckgabe: { added, skipped, duplicates, cleaned, replaced }
     async function importFiles(fileList, targetNr = null, onProgress = () => { }) {
         const files = [...fileList].filter((f) => f.type.startsWith("audio/") || /\.mp3$/i.test(f.name));
-        const free = slotOrder().filter((nr) => !songs.has(nr));
-        let imported = 0;
-        let skipped = 0;
+        const result = { added: 0, skipped: 0, duplicates: 0, cleaned: 0, replaced: 0 };
 
-        for (let i = 0; i < files.length; i++) {
-            const file = files[i];
-            onProgress(i + 1, files.length, file.name);
+        if (targetNr !== null) {
+            const file = files[0];
+            if (!file || !isValidNumber(targetNr)) return result;
+            onProgress(1, 1, file.name);
             const info = await Tags.read(file);
-
-            // Platz bestimmen: fest vorgegeben > Nummer im Dateinamen > naechster freier Platz
-            let nr = targetNr ?? info.nr;
-            if (!isValidNumber(nr)) nr = free.shift();
-            else {
-                const idx = free.indexOf(nr);
-                if (idx >= 0) free.splice(idx, 1);
-            }
-            if (!nr) { skipped++; continue; } // kein Platz mehr frei
-
-            const song = {
-                nr,
-                title: info.title || file.name,
-                artist: info.artist || "",
-                fileName: file.name,
-                duration: await getDuration(file),
-                blob: file,
-            };
+            const song = { nr: targetNr, source: "manual", ...(await songFields(file, info)) };
             await DB.put(song);
-            songs.set(nr, song);
-            imported++;
+            songs.set(targetNr, song);
+            result.added = 1;
+            notify();
+            return result;
         }
+
+        await placeFresh(
+            files.map((file) => ({ file })),
+            result,
+            async (entry, nr) => ({ nr, source: "import", ...(await songFields(entry.file, entry.info)) }),
+            onProgress, 0, files.length
+        );
         notify();
-        return { imported, skipped };
+        return result;
     }
 
     // =================================================================
@@ -176,6 +175,7 @@ const Library = (() => {
     //    neuen nehmen wir die groesste Datei (meist die bessere Qualitaet).
     //    Die uebrigen Dateien bleiben im Ordner liegen, werden aber nicht benutzt.
     //
+    // Dieselben Regeln gelten fuer "Einzelne Dateien hinzufuegen" (siehe placeFresh).
     // Weil jedes Lied mit seiner Nummer in der Datenbank steht, ist die
     // Anordnung damit automatisch gespeichert.
     // =================================================================
@@ -218,22 +218,50 @@ const Library = (() => {
             result.updated++;
         }
 
+        // 3.–5. Dubletten aufraeumen, neue Dateien pruefen und einsortieren
+        await placeFresh(
+            fresh,
+            result,
+            async (entry, nr) => ({ nr, source: "folder", key: entry.path, ...(await songFields(entry.file, entry.info)) }),
+            onProgress, done, total
+        );
+
+        notify();
+        return result;
+    }
+
+    // =================================================================
+    // Neue Dateien in die Box bringen – gemeinsame Regeln fuer den
+    // Musikordner (syncFolder) und "Einzelne Dateien hinzufuegen" (importFiles)
+    // -----------------------------------------------------------------
+    //   fresh:     Liste von { file } (beim Ordner zusaetzlich { path })
+    //   result:    Zaehler, die hier hochgezaehlt werden
+    //   makeSong:  baut aus einem Eintrag + Nummer das Lied-Objekt
+    //   onProgress, done, total: Fortschrittsanzeige
+    //
+    // Wer darf als Dublette weichen? Alle Lieder ausser denen, die bewusst
+    // auf einen Platz gelegt wurden (source "manual"). Aeltere Lieder ohne
+    // Angabe (vor Dezember 2026 hinzugefuegt) zaehlen wie hinzugefuegte.
+    // =================================================================
+    const removable = (song) => song.source !== "manual";
+    const sizeOf = (song) => song.size || song.blob?.size || 0;   // aeltere Eintraege: Groesse aus der Datei
+
+    async function placeFresh(fresh, result, makeSong, onProgress, done, total) {
         // 3. Doppelte, die schon in der Box sind, aufraeumen
         //    (z. B. aus einem frueheren Einlesen ohne diese Pruefung).
-        //    Von gleichen Liedern bleibt eines: selbst hinzugefuegte Lieder
-        //    (nicht aus dem Ordner) vor Ordner-Liedern, dann die Remaster-Fassung,
-        //    sonst die groessere Datei.
+        //    Von gleichen Liedern bleibt eines: bewusst gesetzte (manual) zuerst,
+        //    dann die Remaster-Fassung, sonst die groessere Datei.
         //    Kleiner Trick beim Sortieren: true - false = 1, false - true = -1.
         const inBox = new Map();   // songKey -> Lied, das in der Box bleibt
         const byPreference = [...songs.values()].sort((a, b) =>
-            (a.source === "folder") - (b.source === "folder")
+            removable(a) - removable(b)
             || isRemaster(b.title) - isRemaster(a.title)
-            || (b.size || 0) - (a.size || 0));
+            || sizeOf(b) - sizeOf(a));
         for (const song of byPreference) {
             const key = songKey(song.artist, song.title);
             if (!key) continue;
             if (!inBox.has(key)) inBox.set(key, song);
-            else if (song.source === "folder") {
+            else if (removable(song)) {
                 await DB.remove(song.nr);
                 songs.delete(song.nr);
                 result.cleaned++;
@@ -263,12 +291,12 @@ const Library = (() => {
             }
             result.duplicates++;                     // eine der beiden Dateien bleibt unbenutzt
 
-            // Steht schon ein Lied aus dem Ordner ohne "Remaster" in der Box und
-            // diese Datei ist die Remaster-Fassung: austauschen. Die neue Fassung
-            // uebernimmt die Nummer der alten – Streifen und Playlist bleiben gleich.
+            // Steht schon ein Lied ohne "Remaster" in der Box und diese Datei ist
+            // die Remaster-Fassung: austauschen. Die neue Fassung uebernimmt die
+            // Nummer der alten – Streifen und Playlist bleiben gleich.
             // (old.nr fehlt, wenn old selbst eine neue Datei aus dieser Runde ist.)
-            if (old.nr && old.source === "folder" && !isRemaster(old.title) && isRemaster(entry.title)) {
-                const song = { nr: old.nr, source: "folder", key: entry.path, ...(await songFields(entry.file, entry.info)) };
+            if (old.nr && removable(old) && !isRemaster(old.title) && isRemaster(entry.title)) {
+                const song = await makeSong(entry, old.nr);
                 await DB.put(song);                  // ueberschreibt den alten Eintrag mit gleicher Nummer
                 songs.set(song.nr, song);
                 inBox.set(key, song);
@@ -276,27 +304,26 @@ const Library = (() => {
             }
         }
 
-        // 5. Uebrige neue Dateien mischen und der Reihe nach in die freien Plaetze legen
+        // 5. Uebrige neue Dateien mischen und der Reihe nach in die freien Plaetze legen.
+        //    Eine Nummer im Dateinamen ("144 - ...") gilt nur, wenn der Platz frei ist –
+        //    ein belegter Platz wird NIE ueberschrieben.
         const free = slotOrder().filter((nr) => !songs.has(nr));
         total = Math.min(candidates.length, free.length);
         done = 0;
-        for (const { path, file, info } of shuffle(candidates)) {
-            if (free.length) onProgress(++done, total, file.name);
+        for (const entry of shuffle(candidates)) {
+            if (free.length) onProgress(++done, total, entry.file.name);
 
             let nr;
-            const wished = free.indexOf(info.nr); // Nummer im Dateinamen und noch frei?
+            const wished = free.indexOf(entry.info.nr); // Nummer im Dateinamen und noch frei?
             if (wished >= 0) nr = free.splice(wished, 1)[0];
             else nr = free.shift();
             if (nr === undefined) { result.skipped++; continue; } // alle Plaetze belegt
 
-            const song = { nr, source: "folder", key: path, ...(await songFields(file, info)) };
+            const song = await makeSong(entry, nr);
             await DB.put(song);
             songs.set(nr, song);
             result.added++;
         }
-
-        notify();
-        return result;
     }
 
     // Alle Lieder aus dem Ordner neu zufaellig verteilen ("neu mischen")
