@@ -1603,6 +1603,40 @@ input[type="range"]::-moz-range-thumb {
     .t-btn.small { width: 40px; height: 36px; }
 }
 
+/* Niedriges Querformat (z. B. Tablet quer, Bildschirm hoechstens 700px hoch):
+   Zahlenfeld und Nummernanzeige kleiner, damit die Playlist darunter mehr
+   Platz hat. Ein normaler PC-Bildschirm (ab 701px Hoehe) ist nicht betroffen. */
+@media (orientation: landscape) and (max-height: 700px) {
+    .picker {
+        gap: 8px;
+        padding: 10px 12px;
+    }
+
+    .display-label {
+        margin-bottom: 4px;
+    }
+
+    .display-digits span {
+        width: 44px;
+        height: 40px;
+        font-size: 28px;
+        border-radius: 10px;
+    }
+
+    .keypad {
+        gap: 10px 6px; /* nach unten etwas mehr Abstand wegen der Tasten-"Dicke" */
+    }
+
+    .keypad button {
+        height: 32px;
+        font-size: 19px;
+    }
+
+    .keypad .key-reset {
+        font-size: 13px;
+    }
+}
+
 /* ---------- 8. PIN-Dialog, Verwaltung, kurze Meldungen ---------- */
 
 /* Fenster fuer die PIN, bevor die Verwaltung aufgeht (<dialog>) */
