@@ -1616,6 +1616,12 @@ input[type="range"]::-moz-range-thumb {
 }
 
 @media (orientation: landscape) and (max-height: 700px) {
+    /* Flachere Titelstreifen: 4 statt 3 untereinander (Tablet quer: 8 statt 6 Lieder
+       je Spalte). jukebox.js rechnet die Zeilenzahl aus dieser Mindesthoehe aus. */
+    .strips {
+        --strip-min-height: 64px;
+    }
+
     .picker {
         gap: 8px;
         padding: 10px 12px;
