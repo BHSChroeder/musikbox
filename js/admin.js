@@ -177,8 +177,14 @@ const Admin = (() => {
     const btnSync = $("btnFolderSync");
 
     // Je nach Browser den passenden Weg anbieten
+    // Android: Einen ganzen Ordner einlesen (<input webkitdirectory>) klappt dort
+    // nicht – der Knopf "Ordner einlesen" wird deshalb ausgeblendet. Lieder kommen
+    // ueber "Einzelne Dateien hinzufuegen" in die Box (dort im Ordner ⋮ -> "Alle auswaehlen").
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    const folderPickHidden = Folder.canConnect || isAndroid;
+
     btnConnect.hidden = !Folder.canConnect;
-    $("lblFolderPick").hidden = Folder.canConnect;
+    $("lblFolderPick").hidden = folderPickHidden;
 
     function showFolderInfo() {
         const name = Settings.get("folderName");
@@ -188,6 +194,11 @@ const Admin = (() => {
 
         if (Folder.state === "syncing") {
             folderInfo.textContent = `Wird eingelesen … ${Folder.progress}`;
+        } else if (!Folder.canConnect && folderPickHidden) {
+            // Android: weder "Ordner verbinden" noch "Ordner einlesen" moeglich
+            folderInfo.textContent = "Auf Android lässt sich kein ganzer Ordner einlesen. " +
+                "Lieder unten über „Einzelne Dateien hinzufügen …“ wählen – im jeweiligen Ordner " +
+                "über ⋮ → „Alle auswählen“.";
         } else if (Folder.canConnect && !Folder.connected) {
             folderInfo.textContent = "Kein Ordner verbunden.";
         } else if (Folder.state === "needsPermission") {

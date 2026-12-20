@@ -72,16 +72,42 @@
        HIER anpassen. */
     --color-strength: 70%;
     --color-mute: #7a7685;   /* das beigemischte Grau */
-    --c-green:  color-mix(in srgb, #2fbf71 var(--color-strength), var(--color-mute));
-    --c-orange: color-mix(in srgb, #ff8a3d var(--color-strength), var(--color-mute));
-    --c-blue:   color-mix(in srgb, #3d9bff var(--color-strength), var(--color-mute));
-    --c-red:    color-mix(in srgb, #ff4d5e var(--color-strength), var(--color-mute));
-    --c-yellow: color-mix(in srgb, #ffc93d var(--color-strength), var(--color-mute));
-    --c-white:  color-mix(in srgb, #cfcbe0 var(--color-strength), var(--color-mute));
+    /* Ersatz fuer aeltere Browser (z. B. Chrome 101 auf dem Tablet), die
+       color-mix() nicht kennen: dieselben Farben fest ausgerechnet
+       (70 % Grundfarbe + 30 % Grau). Neue Browser nehmen weiter color-mix
+       (siehe @supports direkt unter :root) – dort wirkt --color-strength. */
+    --c-green:  #46a977;
+    --c-orange: #d78453;
+    --c-blue:   #4f90da;
+    --c-red:    #d7596a;
+    --c-yellow: #d7b053;
+    --c-white:  #b5b2c5;
+    /* Dieselben Farben zu 16 % deckend: leichte Toenung der Streifen (nur altes Chrome) */
+    --t-green:  rgba(70, 169, 119, .16);
+    --t-orange: rgba(215, 132, 83, .16);
+    --t-blue:   rgba(79, 144, 218, .16);
+    --t-red:    rgba(215, 89, 106, .16);
+    --t-yellow: rgba(215, 176, 83, .16);
+    --t-white:  rgba(181, 178, 197, .16);
 
     --font: "Segoe UI Variable", "Segoe UI", Roboto, system-ui, -apple-system, Arial, sans-serif; /* Schriftliste: die erste vorhandene wird benutzt */
     --font-condensed: "Roboto Condensed", "Arial Narrow", "sans-serif-condensed", var(--font); /* schmale Schrift fuer die Titelstreifen */
     --radius: 18px; /* Rundung der Kartenecken */
+}
+
+/* @supports = "nur wenn der Browser das kann". Hier: color-mix() verstehen.
+   Warum nicht einfach den Ersatzwert davor schreiben? Steht var() in einer
+   Zeile, prueft der Browser sie erst beim Zeichnen – altes Chrome wuerde dann
+   "nichts" nehmen statt den Ersatzwert. Darum diese Weiche. */
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+    :root {
+        --c-green:  color-mix(in srgb, #2fbf71 var(--color-strength), var(--color-mute));
+        --c-orange: color-mix(in srgb, #ff8a3d var(--color-strength), var(--color-mute));
+        --c-blue:   color-mix(in srgb, #3d9bff var(--color-strength), var(--color-mute));
+        --c-red:    color-mix(in srgb, #ff4d5e var(--color-strength), var(--color-mute));
+        --c-yellow: color-mix(in srgb, #ffc93d var(--color-strength), var(--color-mute));
+        --c-white:  color-mix(in srgb, #cfcbe0 var(--color-strength), var(--color-mute));
+    }
 }
 
 /* * = alle Elemente. border-box: Breite/Hoehe schliessen Rand und
@@ -148,6 +174,7 @@ svg {
 
 /* ---------- 2. Grundgeruest und Kopfzeile ---------- */
 .app {
+    height: 100vh;  /* Ersatz fuer aeltere Browser (dvh erst ab Chrome 108) */
     height: 100dvh; /* genau eine Bildschirmhoehe */
     display: grid;
     /* Querformat: links Titelstreifen + Player-Leiste,
@@ -417,20 +444,30 @@ svg {
     border-radius: 12px;
     overflow: hidden; /* nichts ragt ueber die runden Ecken */
     border: 1px solid var(--border);
+    /* Ersatz fuer aeltere Browser: Toenung aus --band-tint (16-%-Farbe, siehe :root) */
     background:
-        linear-gradient(90deg, color-mix(in srgb, var(--band) 16%, transparent), transparent 70%),
+        linear-gradient(90deg, var(--band-tint, transparent), transparent 70%),
         var(--surface);
     transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; /* Aufleuchten weich ein- und ausblenden */
 }
 
+/* Neue Browser: Toenung wie bisher per color-mix (Streifenfarbe zu 16 %) */
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+    .strip {
+        background:
+            linear-gradient(90deg, color-mix(in srgb, var(--band) 16%, transparent), transparent 70%),
+            var(--surface);
+    }
+}
+
 /* Farbe je Streifen: jukebox.js setzt z. B. class="strip color-blue".
    Die Farbtoene selbst stehen oben unter :root (--c-green usw.). */
-.strip.color-green { --band: var(--c-green); }
-.strip.color-orange { --band: var(--c-orange); }
-.strip.color-blue { --band: var(--c-blue); }
-.strip.color-red { --band: var(--c-red); }
-.strip.color-yellow { --band: var(--c-yellow); }
-.strip.color-white { --band: var(--c-white); }
+.strip.color-green { --band: var(--c-green); --band-tint: var(--t-green); }
+.strip.color-orange { --band: var(--c-orange); --band-tint: var(--t-orange); }
+.strip.color-blue { --band: var(--c-blue); --band-tint: var(--t-blue); }
+.strip.color-red { --band: var(--c-red); --band-tint: var(--t-red); }
+.strip.color-yellow { --band: var(--c-yellow); --band-tint: var(--t-yellow); }
+.strip.color-white { --band: var(--c-white); --band-tint: var(--t-white); }
 
 /* Nummernleiste links in der Streifenfarbe */
 .strip-nrs {
@@ -522,7 +559,18 @@ svg {
     flex: 1;
     min-width: 8px;
     height: 1px;
-    background: color-mix(in srgb, var(--band) 55%, transparent);
+    /* Ersatz fuer aeltere Browser: volle Farbe, 55 % deckend (sieht gleich aus) */
+    background: var(--band);
+    opacity: .55;
+}
+
+/* Neue Browser: wie bisher per color-mix */
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+    .strip-artist::before,
+    .strip-artist::after {
+        background: color-mix(in srgb, var(--band) 55%, transparent);
+        opacity: 1;
+    }
 }
 
 /* Ohne Interpret: nur eine durchgehende Linie */
@@ -968,6 +1016,18 @@ svg {
     }
 }
 
+/* Ersatz fuer aeltere Browser ohne Container-Abfragen (Chrome bis 104):
+   Statt der Breite der Player-Leiste wird die Fensterbreite abgefragt.
+   Leiste = Fenster - 380px (quer, rechte Spalte daneben) bzw. - 28px (hochkant).
+   Leiste 1000px -> Fenster 1380px quer bzw. 1028px hochkant. */
+@supports not (container-type: inline-size) {
+    @media (max-width: 1028px), (min-aspect-ratio: 1/1) and (max-width: 1380px) {
+        .pb-viz {
+            display: none;
+        }
+    }
+}
+
 /* Links: Nummernschild + Titel/Interpret des laufenden Liedes */
 .pb-now {
     display: flex;
@@ -1034,6 +1094,7 @@ svg {
 .pb-center {
     display: grid;
     gap: 6px;
+    width: 340px; /* Ersatz fuer aeltere Browser (cqw erst ab Chrome 105) */
     width: clamp(300px, 36cqw, 380px);
 }
 
@@ -1254,6 +1315,57 @@ svg {
     }
 }
 
+/* Ersatz fuer aeltere Browser ohne Container-Abfragen: dieselben Regeln wie
+   eben, aber nach Fensterbreite. Leiste 760px -> Fenster 1140px quer bzw. 788px
+   hochkant. Aendert man oben etwas, hier bitte genauso aendern. */
+@supports not (container-type: inline-size) {
+    @media (max-width: 788px), (min-aspect-ratio: 1/1) and (max-width: 1140px) {
+        .pb-center {
+            width: auto; /* nur so breit wie die Tasten */
+        }
+
+        /* Tastenhoehe 44px – fuer Player-Tasten UND Lautstaerke-Block.
+           (Die Variable muss an den Kindern stehen: eine Container-Abfrage
+           kann den Container selbst nicht veraendern.) */
+        .pb-center,
+        .pb-volume {
+            --key-h: 44px;
+        }
+
+        .t-btn {
+            width: 50px;
+            font-size: 18px;
+        }
+
+        .pb-badge {
+            width: 46px;
+            height: 46px;
+            font-size: 17px;
+        }
+
+        .pb-volume {
+            width: 100%; /* fuellt die rechte Spalte, Regler wird kuerzer */
+            gap: 6px;
+        }
+
+        /* Wenig Platz: Ton-aus-Taste schmaler, Prozentzahl weg
+           (der Wert steht dann im Hinweis beim Darueberfahren mit der Maus),
+           die Tasten "- 5 %" / "+ 5 %" kompakter – sonst ragen sie ueber den Rand */
+        .pb-volume .t-btn.small {
+            width: 40px;
+        }
+
+        .pb-volume-val {
+            display: none;
+        }
+
+        .vol-step {
+            padding: 0 5px;
+            font-size: 11px;
+        }
+    }
+}
+
 /* Schieberegler: Fuellung ueber die Variable --fill (wird von JS gesetzt) */
 input[type="range"] {
     --fill: 0%;
@@ -1452,6 +1564,7 @@ input[type="range"]::-moz-range-thumb {
 
     .app {
         height: auto;
+        min-height: 100vh;  /* Ersatz fuer aeltere Browser */
         min-height: 100dvh;
         padding: 8px;
     }
