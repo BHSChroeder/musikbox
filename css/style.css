@@ -1732,6 +1732,17 @@ input[type="range"]::-moz-range-thumb {
     .keypad button {
         height: 36px;
     }
+
+    /* Suchleiste schmaler: rechts stehen Akku, Uhr und zwei Knoepfe, links
+       "Musikbox MC Sky Dog's" – sonst ueberlappt die Lupe den Schriftzug.
+       24vw = 24 % der Fensterbreite (bei 601px etwa 144px).
+       ".topbar-center" davor, weil der Grundstil (Abschnitt 9) weiter unten steht
+       und sonst gewinnen wuerde. */
+    .topbar-center .search-bar {
+        width: clamp(140px, 24vw, 240px);
+        padding: 0 12px;
+        gap: 8px;
+    }
 }
 
 /* Niedriges Querformat (z. B. Tablet quer, Bildschirm hoechstens 700px hoch):
