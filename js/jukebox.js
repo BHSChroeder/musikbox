@@ -591,9 +591,36 @@ const Jukebox = (() => {
         // Lupe fuer das Titelverzeichnis nur zeigen, wenn eingeschaltet
         $("btnSearch").hidden = !Settings.get("directory");
         if (!Settings.get("directory") && Directory.isOpen()) Directory.close();
+        // Balkenanzeige in der Player-Leiste ein/aus (Einstellung "visualizer")
+        appEl.classList.toggle("no-viz", !Settings.get("visualizer"));
+        Visualizer.update();   // nach dem Wiedereinschalten gleich weiterzeichnen
         renderStrips();
         renderPlaylist();
         renderPlayerBar();
+    }
+
+    // -----------------------------------------------------------------
+    // Der Player hat sich geaendert (neues Lied, Play/Pause, Playlist …).
+    // Beim Liedstart meldet er sich mehrmals kurz hintereinander. Frueher
+    // wurde dabei jedes Mal ALLES neu gezeichnet und jeder Titel neu
+    // vermessen – auf alten Tablets stockte dadurch der Liedanfang. Jetzt:
+    //  - Player-Leiste und Playlist sofort (wenig Arbeit),
+    //  - Titelstreifen nur, wenn sich Lied oder Playlist wirklich geaendert
+    //    haben, und erst STRIPS_DELAY_MS spaeter, wenn die Musik schon laeuft.
+    //    Mehrere Meldungen hintereinander ergeben so nur EIN Neuzeichnen.
+    // -----------------------------------------------------------------
+    const STRIPS_DELAY_MS = 700;
+    let stripsKey = "";     // was die Streifen zuletzt markiert haben: "laufend|wartend,…"
+    let stripsTimer = 0;
+
+    function onPlayerChange() {
+        renderPlaylist();
+        renderPlayerBar();
+        const key = `${Player.current}|${Player.queue.join(",")}`;
+        if (key === stripsKey) return;  // z. B. nur Play/Pause: Streifen bleiben, wie sie sind
+        stripsKey = key;
+        clearTimeout(stripsTimer);
+        stripsTimer = setTimeout(renderStrips, STRIPS_DELAY_MS);
     }
 
     // Uhr oben rechts
@@ -756,7 +783,7 @@ const Jukebox = (() => {
         }).observe(stripsEl);
 
         Library.onChange(renderAll);
-        Player.onChange(renderAll);
+        Player.onChange(onPlayerChange);   // schlanker als renderAll, siehe oben
 
         updateClock();
         setInterval(updateClock, 10000);

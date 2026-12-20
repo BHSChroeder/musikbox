@@ -1175,6 +1175,11 @@ svg {
     color: var(--muted);
 }
 
+/* Balkenanzeige in der Verwaltung abgeschaltet (Einstellung "visualizer") */
+.app.no-viz .pb-viz {
+    display: none;
+}
+
 /* Kleine Balkenanzeige (Visualizer, gezeichnet von visualizer.js) */
 .pb-viz {
     flex: none;

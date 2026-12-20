@@ -284,6 +284,7 @@ const Admin = (() => {
         { id: "setGuest", key: "guestControls", type: "check" },
         { id: "setPlaylistEdit", key: "playlistEdit", type: "check" },
         { id: "setDirectory", key: "directory", type: "check" },
+        { id: "setVisualizer", key: "visualizer", type: "check" },
         { id: "setTap", key: "tapToSelect", type: "check" },
         { id: "setDuplicates", key: "allowDuplicates", type: "check" },
         { id: "setMaxQueue", key: "maxQueue", type: "number", min: 1, max: 200 },

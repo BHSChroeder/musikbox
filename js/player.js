@@ -267,6 +267,21 @@ const Player = (() => {
     audio.addEventListener("pause", notify);
     audio.addEventListener("loadedmetadata", notify);
 
+    // Naechstes Lied vorab einmal lesen: PRELOAD_S Sekunden vor Liedende
+    // wird die Datei des naechsten Liedes aus dem Speicher gelesen (und gleich
+    // wieder verworfen). Danach liegt sie im schnellen Zwischenspeicher des
+    // Geraets – beim Start ist sie sofort da, statt erst langsam vom (alten)
+    // Speicher zu kommen. Je Lied nur einmal (preloadedNr).
+    const PRELOAD_S = 20;
+    let preloadedNr = null;
+    audio.addEventListener("timeupdate", () => {
+        if (!audio.duration || audio.duration - audio.currentTime > PRELOAD_S) return;
+        const nextNr = queue.find((nr) => Library.get(nr));
+        if (nextNr === undefined || nextNr === preloadedNr) return;
+        preloadedNr = nextNr;
+        Library.get(nextNr).blob.arrayBuffer().catch(() => { });
+    });
+
     // Wartet die Box auf ein Antippen, startet jede Beruehrung die Wiedergabe.
     document.addEventListener("pointerdown", () => {
         if (needsTap && current !== null && !stopped) tryPlay();

@@ -23,6 +23,7 @@ const Settings = (() => {
         colors: {},             // Farbe je Single: { "0": "green", "5": "orange", ... }
         headline: "MC Sky Dog's", // Text oben links, z. B. "Lenas Party" (leer = kein Text)
         directory: true,        // Titelverzeichnis mit Suche (Suchleiste oben in der Mitte)
+        visualizer: true,       // Balkenanzeige in der Player-Leiste (auf langsamen Geraeten aus)
     };
 
     let values = { ...DEFAULTS };

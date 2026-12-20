@@ -9,6 +9,12 @@
 // bliebe es still. Darum legen wir ihn erst bei einer Beruehrung an
 // (dann erlaubt der Browser den Start) und wecken ihn bei jeder
 // Beruehrung wieder auf.
+//
+// Abschaltbar in der Verwaltung (Einstellung "visualizer"), fuer langsame
+// Geraete: Dann wird der AudioContext gar nicht erst angelegt und der Ton
+// geht direkt vom <audio>-Element hinaus – das spart Rechenzeit. War er in
+// dieser Sitzung schon angelegt, laeuft der Ton bis zum Neuladen weiter
+// darueber (das laesst sich nicht rueckgaengig machen), nur die Balken ruhen.
 // =====================================================================
 
 const Visualizer = (() => {
@@ -26,6 +32,7 @@ const Visualizer = (() => {
             if (audioCtx.state === "suspended") audioCtx.resume();
             return;
         }
+        if (!Settings.get("visualizer")) return; // abgeschaltet: kein Web Audio
         const Ctx = window.AudioContext || window.webkitAudioContext;
         if (!Ctx) return; // aeltere Browser: dann eben ohne Balken
         try {
@@ -44,6 +51,10 @@ const Visualizer = (() => {
     }
 
     function draw() {
+        // Nicht zu sehen (schmale Player-Leiste, z. B. Tablet, blendet sie aus)?
+        // Dann gar nicht erst zeichnen – spart auf langsamen Geraeten Rechenzeit.
+        // Die naechste Aenderung am Player (update) prueft das wieder.
+        if (canvas.offsetParent === null || canvas.clientWidth === 0) { frame = 0; return; }
         const dpr = window.devicePixelRatio || 1;
         const w = canvas.clientWidth * dpr;
         const h = canvas.clientHeight * dpr;
@@ -52,6 +63,7 @@ const Visualizer = (() => {
             canvas.height = h;
         }
         ctx.clearRect(0, 0, w, h);
+        if (!Settings.get("visualizer")) { frame = 0; return; } // abgeschaltet: nichts zeichnen
 
         const playing = Player.isPlaying && analyser;
         if (playing) analyser.getByteFrequencyData(data);
