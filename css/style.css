@@ -1604,8 +1604,17 @@ input[type="range"]::-moz-range-thumb {
 }
 
 /* Niedriges Querformat (z. B. Tablet quer, Bildschirm hoechstens 700px hoch):
-   Zahlenfeld und Nummernanzeige kleiner, damit die Playlist darunter mehr
-   Platz hat. Ein normaler PC-Bildschirm (ab 701px Hoehe) ist nicht betroffen. */
+   rechte Spalte schmaler, Zahlenfeld und Nummernanzeige kleiner – mehr Platz
+   fuer Titelstreifen und Playlist. Ein normaler PC-Bildschirm (ab 701px Hoehe) ist nicht betroffen. */
+/* Rechte Spalte (Titelwahl + Playlist) schmaler: 250px statt 300–340px.
+   Die Zifferntasten werden dadurch schmaler, die Titelstreifen links breiter.
+   Erst ab 821px Breite – darunter steht ohnehin alles untereinander (Abschnitt 7). */
+@media (orientation: landscape) and (max-height: 700px) and (min-width: 821px) {
+    .app {
+        grid-template-columns: minmax(0, 1fr) 250px;
+    }
+}
+
 @media (orientation: landscape) and (max-height: 700px) {
     .picker {
         gap: 8px;
