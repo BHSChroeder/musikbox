@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="de">
+
+<head>
+    <meta charset="utf-8" />
+    <!-- Kein Zoomen per Doppeltipp: die Box soll sich wie ein Geraet anfuehlen -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <meta name="theme-color" content="#0d0b14" />
+    <title>Musikbox</title>
+
+    <!-- Web-App-Manifest: damit laesst sich die Box auf Android "installieren" (Vollbild, eigenes Symbol) -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon-192.png" />
+
+    <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+    <!--
+        Symbole (Icons) fuer die Tasten. Einmal hier definiert,
+        unten mit <svg><use href="#i-play"/></svg> beliebig oft benutzt.
+    -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4.5" height="14" rx="1.2"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.2"/></symbol>
+        <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+        <symbol id="i-prev" viewBox="0 0 24 24"><rect x="5" y="5" width="2.5" height="14" rx="1"/><path d="M19 6.2v11.6a1 1 0 0 1-1.55.83L9.2 13.03a1.2 1.2 0 0 1 0-2.06l8.25-5.6A1 1 0 0 1 19 6.2z"/></symbol>
+        <symbol id="i-next" viewBox="0 0 24 24"><rect x="16.5" y="5" width="2.5" height="14" rx="1"/><path d="M5 6.2v11.6a1 1 0 0 0 1.55.83l8.25-5.6a1.2 1.2 0 0 0 0-2.06L6.55 5.37A1 1 0 0 0 5 6.2z"/></symbol>
+        <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5v5a1 1 0 0 0 1 1h3l4.4 3.6a.8.8 0 0 0 1.3-.62V5.52a.8.8 0 0 0-1.3-.62L8 8.5H5a1 1 0 0 0-1 1z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+        <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5v5a1 1 0 0 0 1 1h3l4.4 3.6a.8.8 0 0 0 1.3-.62V5.52a.8.8 0 0 0-1.3-.62L8 8.5H5a1 1 0 0 0-1 1z"/><path d="M17 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+        <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V6m-6 6l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v13m-6-6l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+        <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5L21 21" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+        <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    </svg>
+
+    <div class="app">
+
+        <!-- ===================== Kopfzeile ===================== -->
+        <header class="topbar">
+            <div class="brand">
+                <h1>Musikbox</h1>
+                <!-- Text direkt hinter "Musikbox" – aenderbar unter Verwaltung › Einstellungen -->
+                <div class="brand-club" id="headline">MC Sky Dog's</div>
+            </div>
+            <div class="topbar-center">
+                <!-- Suchleiste in der Mitte: oeffnet das Titelverzeichnis (in den Einstellungen abschaltbar) -->
+                <button class="search-bar" id="btnSearch" title="Titelverzeichnis"><svg><use href="#i-search" /></svg><span class="long">Titelverzeichnis – Interpret oder Titel suchen</span><span class="short">Titel suchen</span></button>
+                <!-- "Musikordner wird eingelesen … 12 / 600" (nur waehrend des Einlesens) -->
+                <span class="folder-status" id="folderStatus" hidden></span>
+            </div>
+            <div class="topbar-buttons">
+                <div class="clock" id="clock"></div>
+                <button class="icon-btn" id="btnFullscreen" title="Vollbild"><svg><use href="#i-expand" /></svg></button>
+                <button class="icon-btn" id="btnAdmin" title="Verwaltung"><svg><use href="#i-gear" /></svg></button>
+            </div>
+        </header>
+
+        <!-- ===================== Hauptbereich ===================== -->
+        <main class="main">
+
+            <!-- Titelstreifen mit Blaettern -->
+            <section class="selector card">
+                <button class="page-btn" id="btnPrev" aria-label="Vorherige Seite"><svg><use href="#i-chevron-left" /></svg></button>
+                <div class="strips" id="strips"></div>
+                <button class="page-btn" id="btnNext" aria-label="Nächste Seite"><svg><use href="#i-chevron-right" /></svg></button>
+                <nav class="page-chips" id="pageChips" aria-label="Seiten"></nav>
+            </section>
+
+            <!-- Rechte Spalte: Titelwahl und Playlist -->
+            <aside class="side">
+                <div class="picker card">
+                    <div class="display" id="display">
+                        <div class="display-label" id="displayLabel">Titelnummer wählen</div>
+                        <div class="display-digits" id="displayDigits">
+                            <span></span><span></span><span></span>
+                        </div>
+                    </div>
+
+                    <div class="keypad" id="keypad">
+                        <button data-key="1">1</button>
+                        <button data-key="2">2</button>
+                        <button data-key="3">3</button>
+                        <button data-key="4">4</button>
+                        <button data-key="5">5</button>
+                        <button data-key="6">6</button>
+                        <button data-key="7">7</button>
+                        <button data-key="8">8</button>
+                        <button data-key="9">9</button>
+                        <button data-key="0" class="key-zero">0</button>
+                        <button data-key="reset" class="key-reset">Korrektur</button>
+                    </div>
+                </div>
+
+                <div class="playlist card">
+                    <div class="playlist-head">
+                        <h2>Playlist</h2>
+                        <span class="playlist-meta" id="playlistMeta"></span>
+                    </div>
+                    <ol class="playlist-list" id="playlistList"></ol>
+                </div>
+            </aside>
+        </main>
+
+        <!-- ===================== Player-Leiste ===================== -->
+        <footer class="playerbar card" id="playerbar">
+            <div class="pb-now">
+                <div class="pb-badge" id="pbBadge">—</div>
+                <div class="pb-text">
+                    <div class="pb-title" id="pbTitle">Bitte Titel wählen</div>
+                    <div class="pb-artist" id="pbArtist">Nummer am Tastenfeld eingeben</div>
+                </div>
+                <canvas class="pb-viz" id="viz" aria-hidden="true"></canvas>
+            </div>
+
+            <div class="pb-center">
+                <div class="transport" id="transport">
+                    <button class="t-btn" id="btnPrevSong" title="Zurück"><svg><use href="#i-prev" /></svg></button>
+                    <button class="t-btn" id="btnStop" title="Stopp"><svg><use href="#i-stop" /></svg></button>
+                    <button class="t-btn t-main" id="btnPlay" title="Abspielen / Pause"><svg><use href="#i-play" /></svg></button>
+                    <button class="t-btn" id="btnNextSong" title="Nächster Titel"><svg><use href="#i-next" /></svg></button>
+                </div>
+                <div class="progress">
+                    <span class="time" id="timeCur">0:00</span>
+                    <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position im Lied" />
+                    <span class="time" id="timeDur">0:00</span>
+                </div>
+            </div>
+
+            <div class="pb-volume">
+                <button class="t-btn small" id="btnMute" title="Ton aus/an"><svg><use href="#i-volume" /></svg></button>
+                <!-- Schiene oben, darunter die Tasten "- 5 %" und "+ 5 %" -->
+                <div class="pb-vol-col">
+                    <input type="range" id="volume" min="0" max="100" step="1" aria-label="Lautstärke" title="Lautstärke – feiner mit dem Mausrad" />
+                    <div class="pb-vol-steps" id="volumeSteps">
+                        <button class="vol-step" data-step="-5" title="5 % leiser">− 5 %</button>
+                        <button class="vol-step" data-step="5" title="5 % lauter">+ 5 %</button>
+                    </div>
+                </div>
+                <span class="pb-volume-val" id="volumeVal"></span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ===================== Titelverzeichnis ===================== -->
+    <!-- Wie die gedruckte Titelliste an alten Musikboxen. Antippen zeigt den
+         Titel auf der Musikbox, gewaehlt wird weiter mit der Nummer. -->
+    <div class="directory" id="directory" hidden>
+        <div class="dir-panel" role="dialog" aria-label="Titelverzeichnis">
+            <header class="dir-head">
+                <h2>Titelverzeichnis</h2>
+                <div class="dir-sort" id="dirSort">
+                    <button data-sort="artist" class="active">nach Interpret</button>
+                    <button data-sort="title">nach Titel</button>
+                </div>
+                <button class="icon-btn" id="dirClose" title="Schließen"><svg><use href="#i-x" /></svg></button>
+            </header>
+            <label class="dir-search">
+                <svg><use href="#i-search" /></svg>
+                <input type="search" id="dirInput" placeholder="Interpret oder Titel suchen …" autocomplete="off" enterkeyhint="search" />
+            </label>
+            <ul class="dir-list" id="dirList"></ul>
+            <p class="dir-hint">Nummer gefunden? Einfach am Zahlenfeld eintippen. Antippen eines Titels zeigt ihn auf der Musikbox.</p>
+        </div>
+    </div>
+
+    <!-- ===================== PIN-Abfrage ===================== -->
+    <dialog class="pin-dialog" id="pinDialog">
+        <form method="dialog" id="pinForm">
+            <h2>Verwaltung</h2>
+            <p>Bitte PIN eingeben</p>
+            <input type="password" id="pinInput" inputmode="numeric" autocomplete="off" maxlength="8" />
+            <p class="pin-error" id="pinError"></p>
+            <div class="dialog-buttons">
+                <button type="button" id="pinCancel">Abbrechen</button>
+                <button type="submit" class="primary">Öffnen</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- ===================== Verwaltung (Admin) ===================== -->
+    <div class="admin" id="admin" hidden>
+        <header class="admin-head">
+            <h2>Verwaltung</h2>
+            <nav class="admin-tabs">
+                <button data-tab="titles" class="active">Titel</button>
+                <button data-tab="playback">Wiedergabe</button>
+                <button data-tab="settings">Einstellungen</button>
+            </nav>
+            <button class="primary" id="adminClose">Schließen</button>
+        </header>
+
+        <!-- Tab: Titel -->
+        <section class="admin-tab" data-tab="titles">
+            <div class="admin-card folder-card">
+                <h3>Musikordner</h3>
+                <p class="hint" id="folderInfo">—</p>
+                <div class="btn-row">
+                    <button class="primary" id="btnFolderConnect">Ordner verbinden …</button>
+                    <label class="file-btn primary" id="lblFolderPick">
+                        Ordner einlesen …
+                        <input type="file" id="folderInput" webkitdirectory multiple />
+                    </label>
+                    <button id="btnFolderSync">Jetzt neu einlesen</button>
+                    <button id="btnShuffle">Neu mischen</button>
+                </div>
+                <p class="hint">
+                    Die Lieder werden in zufälliger Reihenfolge einsortiert (100, 200, 101, 201, …)
+                    und behalten ihren Platz. Fehlt eine Datei im Ordner, wird ihr Platz frei.
+                    Neue Dateien füllen zuerst diese Lücken.
+                    Soll ein Lied eine feste Nummer bekommen, den Dateinamen damit beginnen lassen,
+                    z.&nbsp;B. „144 - Interpret - Titel.mp3“.
+                </p>
+            </div>
+
+            <div class="admin-toolbar">
+                <label class="file-btn">
+                    Einzelne Dateien hinzufügen …
+                    <input type="file" id="importInput" accept="audio/*,.mp3" multiple />
+                </label>
+                <span class="admin-stats" id="adminStats"></span>
+            </div>
+            <div class="single-list" id="singleList"></div>
+        </section>
+
+        <!-- Tab: Wiedergabe -->
+        <section class="admin-tab" data-tab="playback" hidden>
+            <div class="admin-card">
+                <h3>Steuerung</h3>
+                <div class="btn-row">
+                    <button id="ctlPause">Play / Pause</button>
+                    <button id="ctlSkip">Lied überspringen</button>
+                    <button id="ctlClear">Playlist leeren</button>
+                </div>
+            </div>
+            <div class="admin-card">
+                <h3>Lautstärke</h3>
+                <p class="hint">Am besten auf 100&nbsp;% lassen und an der Anlage regeln.</p>
+                <div class="range-row">
+                    <input type="range" id="ctlVolume" min="0" max="100" step="1" />
+                    <span id="ctlVolumeLabel"></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab: Einstellungen -->
+        <section class="admin-tab" data-tab="settings" hidden>
+            <div class="admin-card">
+                <h3>Anzeige</h3>
+                <label class="field">Text oben hinter „Musikbox“ (z. B. „Lenas Party“, leer lassen = kein Text)
+                    <input type="text" id="setHeadline" maxlength="40" placeholder="MC Sky Dog's" />
+                </label>
+            </div>
+            <div class="admin-card">
+                <h3>Bedienung für Gäste</h3>
+                <label class="check"><input type="checkbox" id="setGuest" /> Player-Tasten und Lautstärke für alle freigeben</label>
+                <label class="check"><input type="checkbox" id="setPlaylistEdit" /> Playlist bearbeitbar (nach „Korrektur“: ▲ ▼ ✕)</label>
+                <label class="check"><input type="checkbox" id="setDirectory" /> Titelverzeichnis mit Suche (Suchleiste oben in der Mitte) anzeigen</label>
+                <label class="check"><input type="checkbox" id="setTap" /> Titel auch durch Antippen des Streifens wählbar</label>
+                <label class="check"><input type="checkbox" id="setDuplicates" /> Gleiches Lied darf mehrfach in der Playlist stehen</label>
+                <label class="field">Maximale Länge der Playlist
+                    <input type="number" id="setMaxQueue" min="1" max="200" />
+                </label>
+            </div>
+            <div class="admin-card">
+                <h3>Bei Stille</h3>
+                <label class="check"><input type="checkbox" id="setAutoplay" /> Zufälligen Titel spielen, wenn niemand etwas wählt</label>
+                <label class="field">Nach wie vielen Minuten Stille
+                    <input type="number" id="setAutoplayMin" min="1" max="120" />
+                </label>
+            </div>
+            <div class="admin-card">
+                <h3>Zugang</h3>
+                <label class="field">PIN für die Verwaltung (leer lassen = keine Abfrage)
+                    <input type="text" id="setPin" inputmode="numeric" maxlength="8" />
+                </label>
+            </div>
+            <div class="admin-card">
+                <h3>Speicher</h3>
+                <p class="hint" id="storageInfo">—</p>
+                <button id="btnDeleteAll" class="danger">Alle Titel löschen</button>
+            </div>
+        </section>
+    </div>
+
+    <!-- Kurze Meldungen -->
+    <div class="toast" id="toast"></div>
+
+    <!-- Das eigentliche Abspiel-Element (unsichtbar) -->
+    <audio id="audio" preload="auto"></audio>
+
+    <!--
+        Reihenfolge ist wichtig: spaetere Dateien benutzen Dinge aus frueheren.
+        Bewusst KEINE ES-Module (type="module"), damit die Box auch per Doppelklick
+        auf index.html (ohne Webserver) im Browser laeuft.
+    -->
+    <script src="js/settings.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/tags.js"></script>
+    <script src="js/library.js"></script>
+    <script src="js/folder.js"></script>
+    <script src="js/player.js"></script>
+    <script src="js/visualizer.js"></script>
+    <script src="js/jukebox.js"></script>
+    <script src="js/directory.js"></script>
+    <script src="js/admin.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,2110 @@
+/* =====================================================================
+   style.css – Aussehen der Musikbox
+   ---------------------------------------------------------------------
+   Aufbau:
+     1. Farben und Grundwerte (Variablen)
+     2. Grundgeruest und Kopfzeile
+     3. Titelstreifen
+     4. Titelwahl: Anzeige und Tastenfeld
+     5. Playlist
+     6. Player-Leiste
+     7. Hochformat / kleine Bildschirme
+     8. PIN-Dialog, Verwaltung, kurze Meldungen
+     9. Titelverzeichnis (Suche)
+
+   Kleine CSS-Fibel (kommt hier oft vor):
+     .name { ... }      Regel fuer alle Elemente mit class="name"
+     #name              Element mit id="name"
+     a b                b, das irgendwo in a liegt;  a > b: direkt in a
+     :active            solange der Finger/die Maus drueckt
+     ::before/::after   ein gedachtes Zusatz-Element vor/nach dem Inhalt
+     --name: wert;      eigene Variable, benutzt mit var(--name)
+     px                 Bildschirmpunkte (feste Groesse)
+     em                 Vielfaches der aktuellen Schriftgroesse
+     vw / vh            Prozent der Fensterbreite / -hoehe
+     dvh                wie vh, beruecksichtigt aber ein- und ausfahrende
+                        Browserleisten auf dem Tablet
+     cqw                Prozent der Breite des umgebenden "Containers"
+     clamp(a, b, c)     b, aber nie kleiner als a und nie groesser als c
+     calc(...)          rechnen, z. B. calc(var(--dir-size) * .9)
+     rgba(r, g, b, a)   Farbe mit Deckkraft a (0 = unsichtbar, 1 = voll)
+     #rrggbb            Farbe als Hex-Zahl (rot, gruen, blau)
+     display: grid      Raster (Zeilen/Spalten) – fuer Seitenaufteilungen
+     display: flex      Reihe oder Spalte – fuer Elemente nebeneinander
+     1fr                "ein Anteil" des freien Platzes im Raster
+     @media (...)       Regeln nur fuer bestimmte Bildschirmgroessen
+     @keyframes         Ablauf einer Animation (z. B. Blinken)
+     Spaeter stehende Regeln gewinnen bei gleicher Wichtigkeit.
+   ===================================================================== */
+
+/* ---------- 1. Farben und Grundwerte ---------- */
+/* :root = das ganze Dokument. Hier stehen alle Variablen, die ueberall
+   benutzt werden. Wer eine Farbe aendern will, aendert sie am besten hier. */
+:root {
+    --bg: #0d0b14; /* Hintergrund ganz hinten (fast schwarz, leicht violett) */
+    --surface: rgba(255, 255, 255, .045); /* Karten: 4,5 % Weiss ueber dem Hintergrund */
+    --surface-2: rgba(255, 255, 255, .08); /* etwas heller (z. B. Knoepfe) */
+    --surface-3: rgba(255, 255, 255, .13); /* noch heller (gedrueckt / ausgewaehlt) */
+    --border: rgba(255, 255, 255, .08); /* feine Rahmenlinien */
+    --text: #f3f1f8; /* normale Schrift */
+    --muted: #9b97ad; /* gedaempfte, graue Schrift */
+
+    --accent: #ff8a3d; /* Hauptfarbe Orange */
+    --accent-2: #ff3d81; /* zweite Farbe Pink */
+    --accent-3: #7c5cff; /* Violett (Hintergrundschimmer) */
+    --gradient: linear-gradient(135deg, var(--accent), var(--accent-2)); /* Verlauf fuer Knoepfe, schraeg (135deg) */
+
+    /* Farbverlauf des Schriftzugs oben links ("Musikbox MC Sky Dog's"),
+       von links nach rechts (90deg): Anfangsfarbe, Endfarbe.
+       Jetzt dieselben Farben wie die Knoepfe (z. B. "Musikordner freigeben"):
+       --accent (Orange #ff8a3d) -> --accent-2 (Pink #ff3d81).
+       Kraeftigere Variante zum Ausprobieren:
+       linear-gradient(90deg, #f06a1f, #e8384f, #b3124f) */
+    --brand-gradient: linear-gradient(90deg, var(--accent), var(--accent-2));
+
+    --ok: #3ddc84; /* Gruen: Titel gewaehlt */
+    --error: #ff4d5e; /* Rot: Fehler, z. B. Nummer gibt es nicht */
+
+    /* Farben der Titelstreifen.
+       Die kraeftigen Grundfarben werden mit einem Grau gemischt, damit sie
+       nicht so knallig wirken. --color-strength = Anteil der Grundfarbe:
+       100% = volle Farbe wie frueher, 70% = gedaempft, 50% = deutlich blasser.
+       HIER anpassen. */
+    --color-strength: 70%;
+    --color-mute: #7a7685;   /* das beigemischte Grau */
+    --c-green:  color-mix(in srgb, #2fbf71 var(--color-strength), var(--color-mute));
+    --c-orange: color-mix(in srgb, #ff8a3d var(--color-strength), var(--color-mute));
+    --c-blue:   color-mix(in srgb, #3d9bff var(--color-strength), var(--color-mute));
+    --c-red:    color-mix(in srgb, #ff4d5e var(--color-strength), var(--color-mute));
+    --c-yellow: color-mix(in srgb, #ffc93d var(--color-strength), var(--color-mute));
+    --c-white:  color-mix(in srgb, #cfcbe0 var(--color-strength), var(--color-mute));
+
+    --font: "Segoe UI Variable", "Segoe UI", Roboto, system-ui, -apple-system, Arial, sans-serif; /* Schriftliste: die erste vorhandene wird benutzt */
+    --font-condensed: "Roboto Condensed", "Arial Narrow", "sans-serif-condensed", var(--font); /* schmale Schrift fuer die Titelstreifen */
+    --radius: 18px; /* Rundung der Kartenecken */
+}
+
+/* * = alle Elemente. border-box: Breite/Hoehe schliessen Rand und
+   Innenabstand mit ein – so passt alles leichter zusammen. */
+* {
+    box-sizing: border-box;
+}
+
+/* "hidden" soll immer verstecken, auch wenn eine Klasse display setzt */
+[hidden] {
+    display: none !important;
+}
+
+/* Seite fuellt das ganze Fenster, ohne Rand des Browsers */
+html,
+/* Hintergrund: drei weiche Farbflecken (radial-gradient) ueber dem
+   dunklen Grundton – oben links Violett, unten rechts Pink, oben Orange.
+   overflow: hidden – die Musikbox passt in das Fenster, nichts scrollt. */
+body {
+    margin: 0;
+    height: 100%;
+}
+
+body {
+    background:
+        radial-gradient(900px 600px at 0% 0%, rgba(124, 92, 255, .18), transparent 60%),
+        radial-gradient(900px 600px at 100% 100%, rgba(255, 61, 129, .14), transparent 60%),
+        radial-gradient(700px 400px at 70% 0%, rgba(255, 138, 61, .10), transparent 60%),
+        var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    overflow: hidden;
+    /* Kein Markieren von Text und kein blaues Aufblitzen beim Antippen */
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
+/* Knoepfe uebernehmen Schrift und Farbe von aussen (sonst haetten sie
+   die Standardschrift des Browsers). cursor: pointer = Hand-Mauszeiger. */
+button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+/* Symbole (SVG) sind so gross wie die Schrift (1em) und haben
+   die Schriftfarbe (currentColor) – so faerbt "color" auch die Symbole. */
+svg {
+    width: 1em;
+    height: 1em;
+    fill: currentColor;
+}
+
+/* Glas-Karte als Grundbaustein */
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    backdrop-filter: blur(18px); /* Milchglas: Hintergrund dahinter verschwimmt */
+    -webkit-backdrop-filter: blur(18px);
+}
+
+/* ---------- 2. Grundgeruest und Kopfzeile ---------- */
+.app {
+    height: 100dvh; /* genau eine Bildschirmhoehe */
+    display: grid;
+    /* Querformat: links Titelstreifen + Player-Leiste,
+       rechts Tasten + Playlist ueber die ganze Hoehe bis nach unten */
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+        "top  top"
+        "sel  side"
+        "bar  side";
+    gap: 12px;
+    padding: 12px 14px;
+}
+
+/* Jeder Bereich bekommt seinen Platz im Raster (Namen aus grid-template-areas) */
+.topbar    { grid-area: top; }
+.selector  { grid-area: sel; }
+.side      { grid-area: side; }
+.playerbar { grid-area: bar; }
+
+.topbar {
+    display: grid;
+    /* links Name | Mitte: Suchleiste (+ Hinweise zum Musikordner) | rechts Uhr + Knoepfe.
+       Links und rechts gleich breit (1fr), damit die Mitte wirklich mittig sitzt. */
+    grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+    align-items: center;
+    gap: 16px;
+}
+
+/* "Musikbox" und dahinter der eigene Text. Ist es zu eng,
+   rutscht der eigene Text in eine zweite Zeile (flex-wrap). */
+.brand {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 14px;
+    row-gap: 2px;
+    min-width: 0;
+    justify-self: start; /* nur so breit wie die Schrift – sonst reicht der Verlauf zu weit */
+
+    /* EIN Farbverlauf ueber beide Schriftzuege zusammen: Er liegt auf dem
+       gemeinsamen Kasten .brand und wird nur innerhalb der Buchstaben
+       gezeigt (background-clip: text). Die Schrift selbst ist durchsichtig.
+       Laege der Verlauf auf jedem Schriftzug einzeln, finge er bei
+       "MC Sky Dog's" wieder von vorn an (hell -> dunkel, hell -> dunkel).
+       Die Farben stehen oben unter :root bei --brand-gradient. */
+    background: var(--brand-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+
+    /* 3D-Effekt: text-shadow wuerde den Farbverlauf ueberdecken. Deshalb
+       filter: drop-shadow – jeder Schatten wirft wieder einen Schatten,
+       jeweils 1 px weiter nach rechts unten und etwas dunkler. So entsteht
+       eine "Seitenwand". Der letzte, weiche Schatten laesst die Schrift schweben. */
+    filter:
+        drop-shadow(1px 1px 0 #c8501f)
+        drop-shadow(1px 1px 0 #a83c22)
+        drop-shadow(1px 1px 0 #8c2c34)
+        drop-shadow(1px 1px 0 #6e1f36)
+        drop-shadow(1px 1px 0 #521630)
+        drop-shadow(2px 3px 4px rgba(0, 0, 0, .7));
+}
+
+/* "Musikbox" und "MC Sky Dog's": gleiche Schrift */
+.brand h1,
+.brand-club {
+    margin: 0;
+    line-height: 1.1;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    white-space: nowrap;
+}
+
+/* Mitte der Kopfzeile: Suchleiste und Hinweise zum Musikordner */
+.topbar-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+
+/* "Musikordner wird eingelesen … 12 / 400" */
+.folder-status {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+/* Knopfreihe in der Verwaltung unter "Musikordner" */
+.folder-card .btn-row {
+    margin: 10px 0 4px;
+}
+
+/* Uhr oben rechts. tabular-nums: alle Ziffern gleich breit,
+   damit die Uhr beim Weiterlaufen nicht hin und her springt. */
+.clock {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Rechts oben: Uhr, Vollbild, Zahnrad. justify-self: end = ganz nach rechts */
+.topbar-buttons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-self: end;
+}
+
+.topbar-buttons .clock {
+    margin-right: 8px;
+}
+
+/* Quadratische Symbol-Knoepfe (Vollbild, Zahnrad, Schliessen) */
+.icon-btn {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 20px;
+}
+
+.icon-btn:active {
+    color: var(--text);
+    background: var(--surface-2);
+}
+
+/* Im Querformat ist <main> "unsichtbar": Titelstreifen und Seitenleiste
+   werden direkt im Raster von .app angeordnet (siehe oben) */
+.main {
+    display: contents;
+}
+
+/* Rechte Spalte: oben Titelwahl (Anzeige + Tasten), darunter die Playlist.
+   1fr: die Playlist bekommt den ganzen restlichen Platz. */
+.side {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: 12px;
+    min-height: 0;
+}
+
+/* ---------- 3. Titelstreifen ---------- */
+/* Bereich mit den Titelstreifen. Raster mit 3 Spalten:
+   Blaettertaste links (44px) | Streifen (Rest) | Blaettertaste rechts (44px),
+   darunter eine Zeile fuer die Seitenwahl (Pillen). */
+.selector {
+    position: relative;
+    display: grid;
+    grid-template-columns: 44px 1fr 44px;
+    grid-template-rows: 1fr auto;
+    gap: 10px;
+    min-height: 0;
+    padding: 12px;
+}
+
+/* Vereinsemblem als Wasserzeichen hinter den Titelstreifen */
+.selector::before {
+    content: ""; /* noetig, sonst erscheint ::before nicht */
+    position: absolute;
+    inset: 16px 60px 50px; /* Abstand oben, links/rechts, unten */
+    background: url("../images/emblem.png") center / contain no-repeat;
+    opacity: .14; /* hoeher = kraeftiger, niedriger = blasser */
+    pointer-events: none; /* Tippen geht durch das Bild hindurch */
+}
+
+.selector > * {
+    position: relative; /* liegt ueber dem Wasserzeichen */
+}
+
+/* Die Titelstreifen selbst. --cols und --rows setzt jukebox.js passend
+   zur Fenstergroesse, damit immer ganze Streifen auf die Seite passen. */
+.strips {
+    --strip-cols: 3;            /* hoechstens so viele Spalten (hochkant: siehe Abschnitt 7) */
+    --strip-min-width: 200px;   /* schmaler wird ein Streifen nie – sonst eine Spalte weniger */
+    --strip-min-height: 92px;   /* daraus berechnet jukebox.js die Zeilenzahl */
+    /* Schriftgroessen auf den Streifen */
+    --title-size: clamp(14px, 1.2vw, 20px);
+    --artist-size: clamp(10.5px, .9vw, 14px);
+    --nr-size: clamp(15px, 1.25vw, 20px);
+    --cols: 3;
+    --rows: 6;
+    display: grid;
+    grid-template-columns: repeat(var(--cols), 1fr);
+    grid-template-rows: repeat(var(--rows), 1fr);
+    /* Wie an der echten Musikbox: Nummern laufen erst von oben nach unten,
+       dann in die naechste Spalte */
+    grid-auto-flow: column;
+    gap: 10px;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden; /* was nicht passt, wird abgeschnitten */
+    touch-action: pan-y; /* Wischen bleibt erlaubt (zum Blaettern) */
+}
+
+/* Blaettertasten: hohe Chromleisten wie die Seitenhebel alter Musikboxen.
+   Der Verlauf laeuft hier quer (90deg), damit die Leiste rund wirkt wie ein
+   Chromstab. Ohne dunkle Tastendicke – die Leiste ist genau so hoch wie
+   die Titelstreifen (oben und unten buendig). */
+.page-btn {
+    display: grid;
+    place-items: center;
+    border: 1px solid #555;
+    border-radius: 8px;
+    background: linear-gradient(90deg, #9a9a9a, #d9d9d9 22%, #ffffff 40%, #c8c8c8 60%, #8e8e8e 85%, #a8a8a8);
+    color: #2a2a2a;
+    font-size: 26px;
+}
+
+/* Gedrueckt: Chrom wird dunkler, innen ein leichter Schatten */
+.page-btn:active {
+    background: linear-gradient(90deg, #888, #c4c4c4 22%, #e6e6e6 40%, #b0b0b0 60%, #7d7d7d 85%, #949494);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, .45);
+}
+
+/* Seitenwahl: kleine "Pillen" mit der ersten Nummer jeder Seite */
+.page-chips {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+/* Eine Pille: 999px Rundung = vorn und hinten ganz rund */
+.page-chips button {
+    min-width: 52px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Kurzer Text statt der Pillen, wenn es sehr viele Seiten sind */
+.page-text {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+/* Die aktuelle Seite: Pille im Farbverlauf */
+.page-chips button.active {
+    border-color: transparent;
+    background: var(--gradient);
+    color: #fff;
+}
+
+/* Ein Streifen = eine Single (A-Seite oben, B-Seite unten) */
+.strip {
+    --band: var(--c-green); /* Streifenfarbe; die Klassen darunter ueberschreiben sie */
+    position: relative;
+    display: grid;
+    grid-template-columns: 50px 1fr; /* Nummernleiste 50px | Text */
+    min-width: 0;
+    min-height: 0;
+    border-radius: 12px;
+    overflow: hidden; /* nichts ragt ueber die runden Ecken */
+    border: 1px solid var(--border);
+    background:
+        linear-gradient(90deg, color-mix(in srgb, var(--band) 16%, transparent), transparent 70%),
+        var(--surface);
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; /* Aufleuchten weich ein- und ausblenden */
+}
+
+/* Farbe je Streifen: jukebox.js setzt z. B. class="strip color-blue".
+   Die Farbtoene selbst stehen oben unter :root (--c-green usw.). */
+.strip.color-green { --band: var(--c-green); }
+.strip.color-orange { --band: var(--c-orange); }
+.strip.color-blue { --band: var(--c-blue); }
+.strip.color-red { --band: var(--c-red); }
+.strip.color-yellow { --band: var(--c-yellow); }
+.strip.color-white { --band: var(--c-white); }
+
+/* Nummernleiste links in der Streifenfarbe */
+.strip-nrs {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around; /* A-Seite oben, B-Seite unten, gleich verteilt */
+    align-items: center;
+    background: var(--band);
+    color: #120f1a; /* fast schwarze Ziffern auf der Farbe */
+    font-weight: 800;
+    font-size: var(--nr-size);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Textteil: drei Zeilen – A-Titel | Interpret | B-Titel */
+.strip-body {
+    display: grid;
+    grid-template-rows: 1fr auto 1fr;
+    align-items: center;
+    min-width: 0;
+    padding: 4px 0;
+}
+
+/* Liedtitel auf dem Streifen (A- oder B-Seite) */
+.strip-title {
+    padding: 0 12px;
+    font-family: var(--font-condensed);
+    font-weight: 700;
+    font-size: var(--title-size);
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+/* Der eigentliche Text (wird von jukebox.js gemessen und ggf. verkleinert).
+   Ist er trotzdem zu lang, wird er am Ende mit "…" gekuerzt. */
+.strip-title .txt,
+.strip-artist .txt {
+    display: inline-block;
+    vertical-align: bottom;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Leerer Platz ("— frei —"): blass und duenn */
+.strip-title.empty {
+    color: var(--muted);
+    opacity: .5;
+    font-weight: 400;
+}
+
+/* Interpret als Mittellinie, wie die Binde auf einem Titelstreifen */
+.strip-artist {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    font-size: var(--artist-size);
+    font-weight: 600;
+    letter-spacing: .08em;
+    white-space: nowrap;
+    min-height: 1.4em;
+    overflow: hidden;
+}
+
+.strip-artist .txt {
+    flex: none; /* natuerliche Breite, damit jukebox.js messen kann */
+}
+
+/* Langer Interpret: Zierlinien weglassen */
+.strip-artist.long::before,
+.strip-artist.long::after {
+    display: none;
+}
+
+.strip-artist.long {
+    justify-content: center;
+}
+
+
+/* Die Zierlinien links und rechts vom Interpreten. flex: 1 = sie teilen
+   sich den freien Platz, der Name sitzt dadurch in der Mitte.
+   color-mix: Streifenfarbe zu 55 % gemischt mit durchsichtig = halb durchsichtig. */
+.strip-artist::before,
+.strip-artist::after {
+    content: "";
+    flex: 1;
+    min-width: 8px;
+    height: 1px;
+    background: color-mix(in srgb, var(--band) 55%, transparent);
+}
+
+/* Ohne Interpret: nur eine durchgehende Linie */
+.strip-artist.none::after {
+    display: none;
+}
+
+/* Laeuft gerade / steht in der Playlist */
+.strip-title.playing {
+    color: var(--accent);
+}
+
+/* Blinkendes Dreieck vor dem laufenden Titel */
+.strip-title.playing::before {
+    content: "▶ ";
+    animation: blink 1s steps(2) infinite;
+}
+
+/* Punkt vor Titeln, die in der Playlist warten */
+.strip-title.queued::before {
+    content: "● ";
+    color: var(--accent-2);
+    font-size: .8em;
+}
+
+/* Gerade gewaehlter Streifen leuchtet kurz auf und wird etwas groesser.
+   z-index: 1 = liegt ueber den Nachbarn. */
+.strip.flash {
+    transform: scale(1.03);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent), 0 10px 30px rgba(255, 138, 61, .35);
+    z-index: 1;
+}
+
+/* Blinken: bei der Haelfte fast unsichtbar. steps(2) = hart an/aus statt weich */
+@keyframes blink {
+    50% { opacity: .25; }
+}
+
+/* ---------- 4. Titelwahl: Anzeige und Tastenfeld ---------- */
+/* Kasten rechts oben: Nummernanzeige + Zahlenfeld */
+.picker {
+    display: grid;
+    gap: 12px;
+    padding: 14px;
+}
+
+.display {
+    text-align: center;
+}
+
+/* Text ueber den Ziffern, z. B. "Titelnummer waehlen" oder der Liedname */
+.display-label {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    min-height: 1.3em;
+    margin-bottom: 8px;
+}
+
+/* Reihe mit den drei Ziffernfeldern */
+.display-digits {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+
+/* Drei Ziffernfelder */
+.display-digits span {
+    width: 54px;
+    height: clamp(50px, 7.5vh, 66px); /* waechst mit der Fensterhoehe, 50 bis 66px */
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    background: rgba(0, 0, 0, .35);
+    border: 2px solid var(--border);
+    font-size: 38px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    transition: border-color .15s ease, color .15s ease;
+}
+
+/* Das naechste zu fuellende Feld leuchtet */
+.display-digits span.next {
+    border-color: var(--accent);
+    box-shadow: 0 0 16px rgba(255, 138, 61, .3);
+}
+
+/* Gueltige Nummer: Ziffern und Rahmen gruen */
+.display.ok .display-digits span {
+    border-color: var(--ok);
+    color: var(--ok);
+}
+
+.display.ok .display-label { color: var(--ok); }
+
+/* Ungueltige Nummer: rot und kurzes Wackeln (shake) */
+.display.error .display-digits span {
+    border-color: var(--error);
+    color: var(--error);
+}
+
+.display.error .display-label { color: var(--error); }
+.display.error .display-digits { animation: shake .35s ease; }
+
+/* Wackeln: kurz nach links, dann nach rechts */
+@keyframes shake {
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+}
+
+/* Zahlenfeld: 3 gleich breite Spalten (repeat(3, 1fr)).
+   Hochkant werden es 4 Spalten (siehe Abschnitt 7). */
+.keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px 8px; /* etwas mehr Abstand nach unten wegen der Tasten-"Dicke" */
+    padding-top: 3px;
+}
+
+/* Zifferntasten als Chromtasten – passend zu den Player-Tasten unten.
+   Der Schatten unten ist die "Dicke" der Taste, beim Druecken sinkt sie ein. */
+.keypad button {
+    height: clamp(44px, 6vh, 60px); /* waechst mit der Fensterhoehe, 44 bis 60px */
+    border: 1px solid #555;
+    border-radius: 6px 6px 10px 10px; /* oben 6px, unten 10px (wie eine Klaviertaste) */
+    background: linear-gradient(#ffffff, #c8c8c8 30%, #8e8e8e 50%, #d9d9d9 70%, #9a9a9a); /* Chrom: hell, dunkel, hell, dunkel */
+    color: #222;
+    font-size: 24px;
+    font-weight: 800;
+    box-shadow: 0 5px 0 #4b4b4b, 0 7px 8px rgba(0, 0, 0, .55); /* 1. harte Kante = Dicke, 2. weicher Schatten */
+    transform: translateY(-3px); /* steht 3px hoeher, damit sie einsinken kann */
+    transition: transform .05s, box-shadow .05s; /* Einsinken dauert 0,05 s */
+}
+
+/* Gedrueckt: Taste sinkt 5px ein, die Dicke verschwindet, Chrom wird dunkler */
+.keypad button:active {
+    transform: translateY(2px);
+    box-shadow: 0 0 0 #4b4b4b, 0 1px 3px rgba(0, 0, 0, .55);
+    background: linear-gradient(#e6e6e6, #b0b0b0 30%, #7d7d7d 50%, #c4c4c4 70%, #888);
+}
+
+/* Korrektur: Chromtaste mit roter Schrift (wie das Play-Symbol unten) */
+.keypad .key-reset {
+    grid-column: span 2; /* ist zwei Tasten breit */
+    font-size: 16px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: #b0301c;
+}
+
+/* ---------- 5. Playlist ---------- */
+/* Playlist-Kasten: Ueberschrift oben, darunter die scrollende Liste.
+   min-height: 0 ist noetig, damit die Liste scrollt statt den Kasten zu sprengen. */
+.playlist {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 14px 8px 8px 14px;
+}
+
+/* Kopf: "Playlist" links, Anzahl/Gesamtdauer rechts (space-between) */
+.playlist-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding-right: 6px;
+    margin-bottom: 8px;
+}
+
+.playlist-head h2 {
+    margin: 0;
+    font-size: 17px;
+}
+
+.playlist-meta {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+/* Die Liste selbst: scrollt senkrecht (overflow-y: auto).
+   scrollbar-*: duenne, unauffaellige Bildlaufleiste. */
+.playlist-list {
+    list-style: none;
+    margin: 0;
+    padding: 0 6px 0 0;
+    overflow-y: auto;
+    min-height: 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--surface-3) transparent;
+}
+
+/* Dasselbe fuer Chrome/Android (eigene Schreibweise) */
+.playlist-list::-webkit-scrollbar { width: 6px; }
+.playlist-list::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 3px; }
+.playlist-list::-webkit-scrollbar-track { background: transparent; }
+
+/* Ein Eintrag: Nummer | Titel + Interpret | rechts Dauer oder Tasten */
+.playlist-list li {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 6px;
+    border-radius: 12px;
+}
+
+/* Wartende Titel – normal: Nummer | Text | Laenge
+   (Griff und Tasten sind ausgeblendet, damit der Titel Platz hat) */
+.playlist-list li.queued {
+    grid-template-columns: auto 1fr auto;
+    gap: 8px;
+    background: rgba(255, 255, 255, .035);
+    transition: transform .15s ease;
+}
+
+/* Griff und Tasten normalerweise versteckt. !important = gewinnt immer,
+   ausser gegen eine andere !important-Regel (die im Bearbeiten-Modus). */
+.pl-grip,
+.pl-actions {
+    display: none !important;
+}
+
+/* Bearbeiten-Modus (Taste "Korrektur", 6 s Leerlauf = EDIT_MS in jukebox.js):
+   Griff | Nummer | Text | Laenge | Tasten.
+   :not(.pl-locked) = nur wenn die Playlist-Bearbeitung erlaubt ist
+   (Einstellung "Playlist bearbeitbar" in der Verwaltung). */
+.app.pl-edit:not(.pl-locked) .playlist-list li.queued {
+    grid-template-columns: auto auto 1fr auto auto;
+    padding-left: 0;
+}
+
+.app.pl-edit:not(.pl-locked) .pl-grip {
+    display: grid !important;
+}
+
+.app.pl-edit:not(.pl-locked) .pl-actions {
+    display: flex !important;
+}
+
+/* Rahmen zeigt: die Playlist kann gerade bearbeitet werden */
+.app.pl-edit:not(.pl-locked) .playlist {
+    box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* Der gerade gezogene Eintrag schwebt ueber den anderen */
+.playlist-list li.dragging {
+    position: relative;
+    z-index: 2;
+    transition: none;
+    background: #221d2e;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+}
+
+/* Liedlaenge der wartenden Titel nur auf breiten Bildschirmen (sonst fehlt Platz fuer den Titel) */
+.playlist-list li.queued .pl-time {
+    display: none;
+}
+
+@media (min-width: 1500px) {
+    .playlist-list li.queued .pl-time {
+        display: block;
+    }
+}
+
+/* Griff (sechs Punkte) zum Ziehen eines Eintrags */
+.pl-grip {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 36px;
+    color: var(--muted);
+    font-size: 18px;
+    cursor: grab;
+    touch-action: none; /* Finger zieht den Eintrag statt die Liste zu scrollen */
+    opacity: .6;
+}
+
+.dragging .pl-grip {
+    cursor: grabbing;
+    opacity: 1;
+}
+
+/* li + li = jeder Eintrag, vor dem schon einer steht: kleiner Abstand */
+.playlist-list li + li {
+    margin-top: 2px;
+}
+
+
+/* Nummer in der Streifenfarbe (--band setzt jukebox.js je Eintrag) */
+.pl-nr {
+    min-width: 44px;
+    padding: 4px 0;
+    border-radius: 8px;
+    background: var(--band, var(--surface-2)); /* ohne --band: grau */
+    color: #120f1a;
+    font-weight: 800;
+    font-size: 14px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Titel + Interpret. min-width: 0 erlaubt das Kuerzen mit "…" */
+.pl-text {
+    min-width: 0;
+}
+
+/* Zu lange Texte: eine Zeile, Rest abschneiden, "…" am Ende */
+.pl-title,
+.pl-artist {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pl-title {
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.pl-artist {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+/* Liedlaenge, z. B. "3:45" */
+.pl-time {
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Tasten ▲ ▼ ✕ im Bearbeiten-Modus */
+.pl-actions {
+    display: flex;
+    gap: 2px;
+}
+
+.pl-actions button {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 32px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 16px;
+    /* Langes Druecken auf dem Tablet: keine Textauswahl, kein Kontextmenue */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+}
+
+.pl-actions button:active {
+    background: var(--surface-3);
+    color: var(--text);
+}
+
+/* Pfeiltaste wird gehalten: fuellt sich von unten mit Farbe.
+   Nach 1 s (LONG_PRESS_MS in jukebox.js) ist sie voll –
+   dann wandert der Titel ganz nach oben bzw. unten.
+   Trick: Der Hintergrund ist doppelt so hoch (200%), unten Orange, oben Grau,
+   und wird waehrend der Animation nach oben geschoben.
+   Die Dauer (1.0s) muss zu LONG_PRESS_MS passen. */
+.pl-actions button.holding {
+    color: #fff;
+    background: linear-gradient(to top, var(--accent) 50%, var(--surface-3) 50%);
+    background-size: 100% 200%;
+    background-position: 0 0;
+    animation: hold-fill 1.0s linear forwards;
+}
+
+/* Fuellen: Hintergrund von oben (0) nach unten (100%) verschieben */
+@keyframes hold-fill {
+    to { background-position: 0 100%; }
+}
+
+/* Nicht moeglich (z. B. ▲ beim ersten Eintrag): fast unsichtbar */
+.pl-actions button:disabled {
+    opacity: .2;
+    pointer-events: none;
+}
+
+/* Kleines "Equalizer"-Symbol beim laufenden Titel */
+.eq {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 14px;
+}
+
+/* Drei Balken (<i>), die auf und ab huepfen */
+.eq i {
+    width: 3px;
+    background: var(--accent);
+    border-radius: 1px;
+    animation: eq 1s ease-in-out infinite;
+}
+
+/* Balken 2 und 3 versetzt, damit sie nicht gleichzeitig huepfen;
+   bei Pause bleiben sie stehen */
+.eq i:nth-child(2) { animation-delay: -.3s; }
+.eq i:nth-child(3) { animation-delay: -.6s; }
+.eq.paused i { animation-play-state: paused; }
+
+@keyframes eq {
+    0%, 100% { height: 30%; }
+    50% { height: 100%; }
+}
+
+/* "Noch nichts gewaehlt …" bei leerer Playlist */
+.pl-empty {
+    color: var(--muted);
+    font-size: 14px;
+    padding: 6px;
+}
+
+
+/* ---------- 6. Player-Leiste ---------- */
+.playerbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); /* Lied | Tasten | Lautstaerke */
+    align-items: center;
+    gap: 20px;
+    padding: 10px 16px;
+    /* Hoehe der Player-Tasten. Der Lautstaerke-Block (.pb-volume) richtet sich
+       danach, damit beide gleich hoch sind. Im kleinen Fenster wird sie kleiner
+       (siehe @container weiter unten). */
+    --key-h: 54px;
+    /* Die Leiste ist im Querformat schmaler – der Inhalt richtet
+       sich deshalb nach ihrer eigenen Breite (Container-Abfrage) */
+    container-type: inline-size;
+}
+
+/* Wenig Platz: Balkenanzeige ausblenden, damit der Liedtitel lesbar bleibt */
+@container (max-width: 1000px) {
+    .pb-viz {
+        display: none;
+    }
+}
+
+/* Links: Nummernschild + Titel/Interpret des laufenden Liedes */
+.pb-now {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+/* Nummernschild des laufenden Liedes */
+.pb-badge {
+    flex: none; /* wird nie gestaucht */
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    border-radius: 14px;
+    /* Chrom: helle und dunkle Streifen uebereinander wirken wie poliertes Metall */
+    background: linear-gradient(#f4f4f4, #a9a9a9 45%, #e8e8e8 55%, #8d8d8d);
+    color: #3a1d10;
+    font-size: 21px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, .5);
+}
+
+/* Nichts laeuft: graues, eingelassenes Feld statt Chrom */
+.pb-badge.idle {
+    background: var(--surface-2);
+    color: var(--muted);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, .5);
+}
+
+.pb-text {
+    min-width: 0;
+}
+
+.pb-title,
+.pb-artist {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pb-title {
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.pb-artist {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+/* Kleine Balkenanzeige (Visualizer, gezeichnet von visualizer.js) */
+.pb-viz {
+    flex: none;
+    width: 90px;
+    height: 36px;
+    margin-left: auto; /* schiebt sie ganz nach rechts */
+}
+
+/* Bedienfeld genau in der Mitte: links und rechts gleich breite Spalten (1fr),
+   die Mitte waechst mit der Leiste (cqw = Prozent der Leistenbreite) */
+.pb-center {
+    display: grid;
+    gap: 6px;
+    width: clamp(300px, 36cqw, 380px);
+}
+
+/* Chrom-Klaviertasten wie an alten Musikboxen: eine Reihe
+   aneinanderstossender Tasten in einer dunklen Fassung */
+.transport {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0;
+    justify-self: center;
+    padding: 5px;
+    border-radius: 8px;
+    background: #111; /* dunkle Fassung */
+    box-shadow: inset 0 2px 6px #000; /* inset = Schatten nach innen: wirkt vertieft */
+}
+
+/* Eine Player-Taste (⏮ ⏹ ▶ ⏭). Aufbau wie die Zifferntasten:
+   Chrom-Verlauf, harte Schattenkante = Dicke, 3px angehoben. */
+.t-btn {
+    display: grid;
+    place-items: center;
+    width: 70px;
+    height: var(--key-h); /* 54px, im kleinen Fenster 44px */
+    margin: 0 1px; /* 1px Fuge zur Nachbartaste */
+    border: 1px solid #555;
+    border-radius: 3px 3px 7px 7px; /* oben fast eckig, unten runder */
+    /* Chrom-Verlauf; der Schatten unten ist die "Dicke" der Taste */
+    background: linear-gradient(#ffffff, #c8c8c8 30%, #8e8e8e 50%, #d9d9d9 70%, #9a9a9a);
+    color: #2a2a2a;
+    font-size: 22px;
+    box-shadow: 0 5px 0 #4b4b4b, 0 7px 8px rgba(0, 0, 0, .6);
+    transform: translateY(-3px);
+    transition: transform .05s, box-shadow .05s;
+}
+
+/* Gedrueckt (oder Play eingerastet, solange Musik laeuft): Taste sinkt ein */
+.t-btn:active,
+.t-btn.down {
+    transform: translateY(2px);
+    box-shadow: 0 0 0 #4b4b4b, 0 1px 3px rgba(0, 0, 0, .6);
+    background: linear-gradient(#e6e6e6, #b0b0b0 30%, #7d7d7d 50%, #c4c4c4 70%, #888);
+}
+
+/* Play-Taste: Symbol rot */
+.t-btn.t-main {
+    color: #b0301c;
+}
+
+/* Ton-aus-Taste neben der Lautstaerke: kleine Chromtaste */
+.t-btn.small {
+    width: 44px;
+    height: 38px;
+    font-size: 18px;
+    border-radius: 4px;
+    box-shadow: 0 4px 0 #4b4b4b, 0 5px 6px rgba(0, 0, 0, .6);
+}
+
+/* Fortschritt: Zeit | Schieberegler | Gesamtlaenge */
+.progress {
+    display: grid;
+    grid-template-columns: 42px 1fr 42px;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Zeitangaben links und rechts vom Regler */
+.time {
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Die linke Zeit rechtsbuendig, damit sie dicht am Regler steht */
+.time:first-child {
+    text-align: right;
+}
+
+/* Rechts: Ton-aus-Taste + Lautstaerkeregler */
+.pb-volume {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-self: end;
+    /* Gleiche Gesamthoehe wie die Player-Tasten in ihrer Fassung:
+       Tastenhoehe + 2 x 5px Rand (wie padding von .transport).
+       align-self: start = oben buendig mit den Player-Tasten
+       (die stehen ganz oben in der mittleren Spalte). */
+    align-self: start;
+    height: calc(var(--key-h) + 10px);
+    padding: 5px 0;
+    align-items: stretch; /* Ton-aus-Taste und Spalte fuellen die Hoehe */
+    /* 300px = Ton-aus-Taste + ca. 200px Regler + Prozentzahl.
+       Je laenger der Regler, desto feiner laesst sich die Lautstaerke einstellen
+       (bei 200px gut 2 Pixel pro Prozent; frueher 150px gesamt = 1 Pixel pro Prozent). */
+    width: 300px;
+    max-width: 100%; /* nie breiter als seine Spalte – sonst rutscht es unter die Player-Tasten */
+    min-width: 0;
+}
+
+/* Spalte in der Mitte: Schiene oben, Tasten "- 5 %" / "+ 5 %" darunter.
+   flex: 1 = nimmt den Platz zwischen Ton-aus-Taste und Prozentzahl ein. */
+.pb-vol-col {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-rows: 1fr auto; /* oben Schiene (Rest), unten die Tasten */
+    gap: 4px;
+}
+
+/* Schiene senkrecht mittig im oberen Teil */
+.pb-vol-col input[type="range"] {
+    align-self: center;
+}
+
+/* Ton-aus-Taste so hoch wie die Player-Tasten (fuellt den Block) und mit
+   derselben Tastendicke (5px), damit die Unterkanten auf einer Linie liegen */
+.pb-volume .t-btn.small {
+    height: auto;
+    width: 48px;
+    box-shadow: 0 5px 0 #4b4b4b, 0 7px 8px rgba(0, 0, 0, .6);
+}
+
+.pb-volume .t-btn.small:active,
+.pb-volume .t-btn.small.down {
+    box-shadow: 0 0 0 #4b4b4b, 0 1px 3px rgba(0, 0, 0, .6);
+}
+
+/* Die beiden Tasten: links "- 5 %", rechts "+ 5 %" (space-between) */
+.pb-vol-steps {
+    display: flex;
+    justify-content: space-between;
+}
+
+/* Kleine Chromtasten wie das Zahlenfeld, nur flacher */
+.vol-step {
+    height: 26px;
+    padding: 0 10px;
+    border: 1px solid #555;
+    border-radius: 4px 4px 6px 6px;
+    background: linear-gradient(#ffffff, #c8c8c8 30%, #8e8e8e 50%, #d9d9d9 70%, #9a9a9a);
+    color: #222;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+    box-shadow: 0 5px 0 #4b4b4b, 0 7px 8px rgba(0, 0, 0, .6); /* Tastendicke wie Player-Tasten */
+    transform: translateY(-3px);
+    transition: transform .05s, box-shadow .05s;
+}
+
+/* Gedrueckt: Taste sinkt ein */
+.vol-step:active {
+    transform: translateY(2px);
+    box-shadow: 0 0 0 #4b4b4b, 0 1px 3px rgba(0, 0, 0, .6);
+    background: linear-gradient(#e6e6e6, #b0b0b0 30%, #7d7d7d 50%, #c4c4c4 70%, #888);
+}
+
+/* Prozentzahl neben dem Lautstaerkeregler, z. B. "64 %".
+   Feste Breite (4em), damit der Regler beim Zaehlen nicht hin und her springt. */
+.pb-volume-val {
+    flex: none;
+    width: 4em;
+    align-self: center;
+    text-align: right;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Schmale Player-Leiste (kleines Fenster im Querformat):
+   Player-Tasten und Nummernschild etwas kleiner, damit Liedtitel und
+   Lautstaerke daneben Platz haben. Die Werte gelten nur, wenn die Leiste
+   selbst schmaler als 760px ist (Container-Abfrage, siehe .playerbar). */
+@container (max-width: 760px) {
+    .pb-center {
+        width: auto; /* nur so breit wie die Tasten */
+    }
+
+    /* Tastenhoehe 44px – fuer Player-Tasten UND Lautstaerke-Block.
+       (Die Variable muss an den Kindern stehen: eine Container-Abfrage
+       kann den Container selbst nicht veraendern.) */
+    .pb-center,
+    .pb-volume {
+        --key-h: 44px;
+    }
+
+    .t-btn {
+        width: 50px;
+        font-size: 18px;
+    }
+
+    .pb-badge {
+        width: 46px;
+        height: 46px;
+        font-size: 17px;
+    }
+
+    .pb-volume {
+        width: 100%; /* fuellt die rechte Spalte, Regler wird kuerzer */
+        gap: 6px;
+    }
+
+    /* Wenig Platz: Ton-aus-Taste schmaler, Prozentzahl weg
+       (der Wert steht dann im Hinweis beim Darueberfahren mit der Maus),
+       die Tasten "- 5 %" / "+ 5 %" kompakter – sonst ragen sie ueber den Rand */
+    .pb-volume .t-btn.small {
+        width: 40px;
+    }
+
+    .pb-volume-val {
+        display: none;
+    }
+
+    .vol-step {
+        padding: 0 5px;
+        font-size: 11px;
+    }
+}
+
+/* Schieberegler: Fuellung ueber die Variable --fill (wird von JS gesetzt) */
+input[type="range"] {
+    --fill: 0%;
+    -webkit-appearance: none;
+    appearance: none; /* Aussehen des Browsers abschalten, eigenes Design */
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--accent) 0, var(--accent-2) var(--fill), var(--surface-3) var(--fill)); /* gefuellter Teil im Verlauf, Rest grau */
+    outline: none;
+    cursor: pointer;
+}
+
+/* Der runde Knopf zum Ziehen: Chrome/Android ... */
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .4);
+}
+
+/* ... und Firefox (eigene Schreibweise) */
+input[type="range"]::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border: none;
+    border-radius: 50%;
+    background: #fff;
+}
+
+/* Regler in der Player-Leiste: dunkle Schiene, Chrom-Fuellung, Chrom-Knopf */
+.playerbar input[type="range"] {
+    height: 8px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #f2f2f2 0, #a8a8a8 var(--fill), #0d0d0d var(--fill));
+    box-shadow: inset 0 1px 3px #000;
+}
+
+.playerbar input[type="range"]::-webkit-slider-thumb {
+    width: 18px;
+    height: 18px;
+    background: radial-gradient(circle at 35% 30%, #ffffff, #b5b5b5 55%, #6e6e6e); /* Kugel: Glanzpunkt oben links */
+    border: 1px solid #444;
+}
+
+.playerbar input[type="range"]::-moz-range-thumb {
+    background: radial-gradient(circle at 35% 30%, #ffffff, #b5b5b5 55%, #6e6e6e);
+    border: 1px solid #444;
+}
+
+/* Gaeste duerfen den Player nicht bedienen (Einstellung in der Verwaltung) */
+.app.locked .transport,
+.app.locked .pb-volume,
+/* Playlist nicht bearbeitbar (eigener Schalter "Playlist bearbeitbar") */
+.app.pl-locked .pl-actions,
+.app.pl-locked .pl-grip {
+    display: none;
+}
+
+/* Gesperrt: Fortschritt sichtbar, aber nicht verschiebbar */
+.app.locked #seek {
+    pointer-events: none;
+}
+
+/* ---------- 7. Hochformat und kleine Bildschirme ---------- */
+/* Gilt, wenn das Fenster hoeher als breit ist (Tablet hochkant)
+   ODER schmaler als 820px. Nur die Regeln hier drin aendern sich. */
+@media (max-aspect-ratio: 1/1),
+(max-width: 820px) {
+    /* Hochkant: alles untereinander, Player-Leiste wieder ueber die volle Breite */
+    .app {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "top"
+            "main"
+            "bar";
+    }
+
+    /* <main> wird jetzt ein echter Kasten: oben Streifen, darunter
+       Titelwahl + Playlist nebeneinander */
+    .main {
+        grid-area: main;
+        display: grid;
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr auto;
+        gap: 12px;
+        min-height: 0;
+    }
+
+    .selector,
+    .side {
+        grid-area: auto;
+    }
+
+    /* Titelwahl und Playlist nebeneinander (Titelwahl etwas breiter) */
+    .side {
+        grid-template-columns: 1.15fr 1fr;
+        grid-template-rows: auto;
+    }
+
+    /* Anzeige links neben dem Zahlenfeld statt darueber */
+    .picker {
+        grid-template-columns: auto 1fr;
+        align-items: center;
+    }
+
+    .display-digits span {
+        width: 46px;
+        height: 54px;
+        font-size: 30px;
+    }
+
+    /* Zahlenfeld 4 Spalten breit, dafuer weniger hoch */
+    .keypad {
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    .keypad button {
+        height: 50px;
+    }
+
+    /* Hochkant ist die Korrektur-Taste schmaler: Schrift etwas kleiner */
+    .keypad .key-reset {
+        font-size: 13px;
+        letter-spacing: .02em;
+    }
+
+    /* Playlist hoechstens 230px hoch, damit die Streifen Platz haben */
+    .playlist {
+        max-height: 230px;
+    }
+
+    /* Hochkant: eine Spalte mit breiten Streifen und groesserer Schrift */
+    .strips {
+        --strip-cols: 1;
+        --strip-min-height: 88px;
+        --title-size: 19px;
+        --artist-size: 13px;
+        --nr-size: 20px;
+    }
+
+    .strip {
+        grid-template-columns: 62px 1fr;
+    }
+
+    /* Player-Leiste in zwei Zeilen:
+       oben Lied | Tasten, unten Fortschritt | Lautstaerke */
+    .playerbar {
+        grid-template-columns: 1fr auto;
+        gap: 8px 16px;
+    }
+
+    /* contents: der Kasten selbst verschwindet, seine Teile (Tasten,
+       Fortschritt) werden direkt im Raster der Leiste verteilt */
+    .pb-center {
+        display: contents;
+    }
+
+    .transport {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .progress {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    .pb-volume {
+        grid-column: 2;
+        grid-row: 2;
+        width: 280px;
+        /* hier unten neben dem Fortschritt: nicht an die Tasten angleichen */
+        align-self: center;
+        height: auto;
+        padding: 0;
+    }
+
+    .pb-volume .t-btn.small {
+        height: 38px;
+    }
+
+    .pb-viz {
+        display: none;
+    }
+}
+
+/* Sehr schmal (Handy): Seite darf scrollen, Uhr weg,
+   Suchleiste in eine eigene Zeile, kleinere Tasten */
+@media (max-width: 600px) {
+    body {
+        overflow: auto;
+    }
+
+    .app {
+        height: auto;
+        min-height: 100dvh;
+        padding: 8px;
+    }
+
+    .clock {
+        display: none;
+    }
+
+    .topbar {
+        grid-template-columns: 1fr auto;
+        gap: 8px;
+    }
+
+    /* Suchleiste und Ordner-Hinweise in eine eigene Zeile unter Name und Knoepfen */
+    .search-bar {
+        width: 100%;
+    }
+
+    .topbar-center {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .selector {
+        height: 70vh;
+        grid-template-columns: 34px 1fr 34px;
+        padding: 8px;
+    }
+
+    .side,
+    .picker {
+        grid-template-columns: 1fr;
+    }
+
+    .t-btn { width: 54px; height: 46px; font-size: 19px; }
+    .t-btn.small { width: 40px; height: 36px; }
+}
+
+/* ---------- 8. PIN-Dialog, Verwaltung, kurze Meldungen ---------- */
+
+/* Fenster fuer die PIN, bevor die Verwaltung aufgeht (<dialog>) */
+.pin-dialog {
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px 28px;
+    background: #17141f;
+    color: var(--text);
+    width: min(360px, 90vw); /* 360px, auf kleinen Bildschirmen 90 % der Breite */
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
+}
+
+/* ::backdrop = alles hinter dem Dialog: abgedunkelt und verschwommen */
+.pin-dialog::backdrop {
+    background: rgba(5, 4, 10, .7);
+    backdrop-filter: blur(6px);
+}
+
+.pin-dialog h2 {
+    margin: 0 0 4px;
+}
+
+.pin-dialog p {
+    color: var(--muted);
+}
+
+/* PIN-Eingabe: grosse Ziffern mit Abstand */
+.pin-dialog input {
+    width: 100%;
+    font-size: 28px;
+    text-align: center;
+    letter-spacing: .4em;
+    padding: 10px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: rgba(0, 0, 0, .35);
+    color: var(--text);
+    outline: none;
+}
+
+.pin-dialog input:focus {
+    border-color: var(--accent);
+}
+
+/* "Falsche PIN" */
+.pin-error {
+    color: var(--error) !important;
+    min-height: 1.2em;
+    margin: 8px 0;
+}
+
+/* Knopfreihen: nebeneinander, bei Platzmangel umbrechen (flex-wrap) */
+.dialog-buttons,
+.btn-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.dialog-buttons {
+    justify-content: flex-end;
+}
+
+/* Allgemeine Knoepfe in Dialog und Verwaltung */
+.pin-dialog button,
+.admin button,
+.file-btn {
+    padding: 10px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+/* Hauptknopf (z. B. "OK"): im Farbverlauf */
+.pin-dialog button.primary,
+.admin button.primary,
+.file-btn.primary {
+    background: var(--gradient);
+    border-color: transparent;
+    color: #fff;
+}
+
+/* Gefaehrlicher Knopf (z. B. "Alle Titel loeschen"): rot */
+.admin button.danger {
+    background: var(--error);
+    border-color: transparent;
+    color: #fff;
+}
+
+/* ---------- Verwaltung (Zahnrad) ----------
+   Liegt als eigene Seite ueber der Musikbox (position: fixed, inset: 0
+   = alle vier Raender am Fensterrand, z-index: 10 = obenauf). */
+.admin {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    user-select: text; /* hier darf man Text markieren (zum Kopieren) */
+    -webkit-user-select: text;
+}
+
+.admin[hidden] {
+    display: none;
+}
+
+/* Kopf der Verwaltung: Ueberschrift, Reiter, Schliessen */
+.admin-head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+}
+
+.admin-head h2 {
+    margin: 0;
+}
+
+/* Reiter "Titel" / "Einstellungen"; der aktive ist heller */
+.admin-tabs {
+    display: flex;
+    gap: 6px;
+    flex: 1;
+}
+
+.admin-tabs button {
+    background: transparent;
+}
+
+.admin-tabs button.active {
+    background: var(--surface-3);
+}
+
+/* Inhalt eines Reiters: scrollt, wenn er laenger ist */
+.admin-tab {
+    flex: 1;
+    overflow: auto;
+    padding: 16px;
+}
+
+.admin-tab[hidden] {
+    display: none;
+}
+
+/* Knopfreihe ueber der Titelliste */
+.admin-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+/* "Dateien hinzufuegen": ein Knopf, ueber dem unsichtbar (opacity: 0)
+   ein Datei-Feld liegt. Man tippt also eigentlich auf das Datei-Feld. */
+.file-btn {
+    position: relative;
+    overflow: hidden;
+    display: inline-block;
+    cursor: pointer;
+}
+
+.file-btn input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+/* Kleine graue Erklaertexte. 60ch = hoechstens ca. 60 Zeichen breit */
+.hint {
+    font-size: 13px;
+    color: var(--muted);
+    max-width: 60ch;
+}
+
+/* "123 / 400 Titel" – margin-left: auto schiebt es nach rechts */
+.admin-stats {
+    margin-left: auto;
+    font-weight: 700;
+}
+
+/* Liste der 200 Singles. auto-fill: so viele Spalten (je mind. 520px)
+   wie nebeneinander passen; auf schmalen Bildschirmen eine. */
+.single-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(520px, 100%), 1fr));
+    gap: 10px;
+}
+
+/* Eine Single: Kasten mit farbigem Rand links in der Streifenfarbe */
+.single {
+    --band: var(--c-green);
+    border-radius: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 6px solid var(--band);
+    padding: 8px 10px;
+}
+
+.single.color-green { --band: var(--c-green); }
+.single.color-orange { --band: var(--c-orange); }
+.single.color-blue { --band: var(--c-blue); }
+.single.color-red { --band: var(--c-red); }
+.single.color-yellow { --band: var(--c-yellow); }
+.single.color-white { --band: var(--c-white); }
+
+/* Kopfzeile einer Single: "Single 1" und Farbauswahl */
+.single-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 4px;
+}
+
+/* Eine Seite (A oder B): Nummer | Titel | Interpret | Tasten */
+.song-row {
+    display: grid;
+    grid-template-columns: 44px 1fr 1fr auto;
+    gap: 6px;
+    align-items: center;
+    padding: 3px 0;
+}
+
+.song-row .nr {
+    font-weight: 800;
+    color: var(--band);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Dateiname klein darunter, ueber die Spalten Titel + Interpret */
+.song-row .file {
+    grid-column: 2 / 4;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: -2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.song-row .actions {
+    display: flex;
+    gap: 4px;
+}
+
+.admin .song-row button,
+.admin .song-row .file-btn {
+    padding: 6px 10px;
+    font-size: 13px;
+}
+
+/* Eingabefelder und Auswahllisten in der Verwaltung */
+.admin input[type="text"],
+.admin input[type="number"],
+.admin select {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(0, 0, 0, .3);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+}
+
+.admin select {
+    width: auto;
+}
+
+.admin option {
+    background: #17141f;
+}
+
+/* Leerer Platz: Felder blass */
+.song-row.is-empty input {
+    opacity: .4;
+}
+
+/* Kasten fuer eine Gruppe von Einstellungen */
+.admin-card {
+    max-width: 760px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 18px;
+    margin-bottom: 14px;
+}
+
+.admin-card h3 {
+    margin: 0 0 10px;
+}
+
+/* Haekchen + Text. accent-color faerbt das Haekchen orange */
+.check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+}
+
+.check input {
+    width: 22px;
+    height: 22px;
+    accent-color: var(--accent);
+}
+
+/* Beschriftung + Eingabefeld untereinander */
+.field {
+    display: grid;
+    gap: 6px;
+    padding: 6px 0;
+    max-width: 320px;
+}
+
+/* Schieberegler + Wert nebeneinander */
+.range-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* ---------- Kurze Meldungen ("Toast") ----------
+   Erscheint oben in der Mitte und verschwindet nach ein paar Sekunden.
+   Unsichtbar (opacity: 0) und etwas hoeher; mit .show wird sie sichtbar
+   und gleitet an ihren Platz. left: 50% + translate(-50%) = genau mittig. */
+.toast {
+    position: fixed;
+    left: 50%;
+    top: 76px; /* unter der Kopfzeile */
+    z-index: 20;
+    transform: translate(-50%, -20px);
+    max-width: min(560px, 90vw);
+    padding: 12px 20px;
+    border-radius: 999px;
+    background: rgba(23, 20, 31, .92);
+    border: 1px solid var(--border);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .5);
+    backdrop-filter: blur(12px);
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none; /* unsichtbar = nicht antippbar */
+    transition: opacity .2s ease, transform .2s ease;
+}
+
+.toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+/* ---------- 9. Titelverzeichnis (Suchleiste oben in der Mitte) ---------- */
+
+/* Sieht aus wie ein Suchfeld, ist aber ein Knopf: oeffnet das Verzeichnis.
+   Breite waechst mit dem Bildschirm (vw = Prozent der Fensterbreite). */
+.search-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: clamp(240px, 34vw, 520px);
+    height: 46px;
+    padding: 0 18px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: rgba(0, 0, 0, .3);
+    color: var(--muted);
+    font: inherit;
+    font-size: 16px;
+    text-align: left;
+    box-shadow: inset 0 0 0 1px rgba(255, 138, 61, .15);
+}
+
+/* Beim Antippen leuchtet der Rand */
+.search-bar:active {
+    border-color: var(--accent);
+    color: var(--text);
+}
+
+.search-bar svg {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    color: var(--accent);
+}
+
+/* Text kuerzen, wenn er nicht passt */
+.search-bar span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Langer Text auf breiten, kurzer Text auf schmalen Bildschirmen */
+.search-bar .short {
+    display: none;
+}
+
+@media (max-width: 1100px) {
+    .search-bar .long  { display: none; }
+    .search-bar .short { display: inline; }
+}
+
+/* Das Verzeichnis liegt nur ueber den Titelstreifen (Position und Groesse
+   setzt directory.js). Zahlenfeld, Playlist und Player bleiben frei. */
+.directory {
+    /* Schriftgroesse der Eintraege im Verzeichnis – HIER anpassen.
+       Interpret/Titel, Nummer und Buchstaben wachsen im gleichen Verhaeltnis mit. */
+    --dir-size: 18px;
+    position: absolute;
+    z-index: 15; /* ueber den Streifen, unter den Meldungen */
+    display: flex;
+}
+
+/* Das eigentliche Verzeichnis */
+.dir-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    height: 100%;
+    padding: 16px;
+    border: 1px solid rgba(255, 138, 61, .35);
+    border-radius: var(--radius);
+    background: #17141f;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .55);
+}
+
+/* Kopf: Ueberschrift | Sortierung | Schliessen */
+.dir-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.dir-head h2 {
+    margin: 0;
+    flex: 1; /* nimmt den freien Platz, schiebt den Rest nach rechts */
+    font-size: 22px;
+    font-weight: 800;
+    background: var(--gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+/* Umschalter "nach Interpret / nach Titel" */
+.dir-sort {
+    display: flex;
+    padding: 3px;
+    border-radius: 12px;
+    background: var(--surface-2);
+}
+
+.dir-sort button {
+    padding: 8px 12px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.dir-sort button.active {
+    background: var(--surface-3);
+    color: var(--text);
+}
+
+/* Suchfeld mit Lupe davor */
+.dir-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: rgba(0, 0, 0, .35);
+    color: var(--muted);
+}
+
+/* Beim Tippen im Suchfeld leuchtet der Rahmen */
+.dir-search:focus-within {
+    border-color: var(--accent);
+}
+
+.dir-search svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+}
+
+.dir-search input {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 17px;
+}
+
+/* Die Liste: scrollt, Buchstaben bleiben oben kleben */
+.dir-list {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 0 4px 0 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+/* Duenne Bildlaufleiste (Chrome/Android) */
+.dir-list::-webkit-scrollbar { width: 6px; }
+.dir-list::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 3px; }
+
+/* Buchstaben-Ueberschrift (A, B, C …). sticky: bleibt beim Scrollen oben
+   stehen, bis der naechste Buchstabe sie wegschiebt. */
+.dir-letter {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 6px 12px;
+    background: #17141f;
+    color: var(--accent);
+    font-size: calc(var(--dir-size) * .85);
+    font-weight: 800;
+    border-bottom: 1px solid var(--border);
+}
+
+/* Ein Eintrag: Nummer | Interpret + Titel */
+.dir-item {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+/* Beim Antippen / mit der Maus darueber: etwas heller */
+.dir-item:active,
+.dir-item:hover {
+    background: var(--surface-2);
+}
+
+/* Nummer in der Farbe des Titelstreifens */
+.dir-nr {
+    min-width: 3.2em; /* 3,2 x Schriftgroesse: Kaestchen waechst mit */
+    padding: 6px 0;
+    border-radius: 8px;
+    background: var(--band, var(--surface-2));
+    color: #120f1a;
+    font-weight: 800;
+    font-size: calc(var(--dir-size) * 1.2); /* Groesse der Nummer: 1.2 x --dir-size */
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Zwei Zeilen untereinander (Raster mit einer Spalte) */
+.dir-text {
+    display: grid;
+    min-width: 0;
+}
+
+.dir-first,
+.dir-second {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Erste Zeile: bei "nach Interpret" der Interpret, sonst der Titel */
+.dir-first {
+    font-size: var(--dir-size);
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+/* Zweite Zeile (bei "nach Interpret" der Titel): fast so gross, etwas heller als sonst grau */
+.dir-second {
+    font-size: calc(var(--dir-size) * .9);
+    color: #c9c4d6;
+}
+
+/* "Nichts gefunden …" */
+.dir-empty {
+    padding: 30px 10px;
+    color: var(--muted);
+    text-align: center;
+}
+
+/* Hinweis unten: "Nummer gefunden? …" */
+.dir-hint {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+}
+
+/* Im Verzeichnis angetippter Titel blinkt auf dem Streifen */
+.strip-title.found {
+    color: var(--accent);
+    animation: blink .6s steps(2) 10;
+}

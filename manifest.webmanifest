@@ -1,0 +1,16 @@
+{
+    "name": "Musikbox",
+    "short_name": "Musikbox",
+    "description": "Musikbox für das Vereinsheim – 200 Titel, Wahl per Nummer",
+    "start_url": "./",
+    "scope": "./",
+    "display": "fullscreen",
+    "orientation": "any",
+    "background_color": "#140a06",
+    "theme_color": "#1a0d08",
+    "lang": "de",
+    "icons": [
+        { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+        { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    ]
+}
