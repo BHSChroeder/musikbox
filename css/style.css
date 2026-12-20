@@ -204,8 +204,8 @@ svg {
     gap: 16px;
 }
 
-/* "Musikbox" und dahinter der eigene Text. Ist es zu eng,
-   rutscht der eigene Text in eine zweite Zeile (flex-wrap). */
+/* Eigener Text oben links (Einstellung "headline", z. B. "MC Sky Dog's").
+   Ist er zu lang fuer den Platz, bricht er in eine zweite Zeile um. */
 .brand {
     display: flex;
     flex-wrap: wrap;
@@ -239,15 +239,16 @@ svg {
         drop-shadow(2px 3px 4px rgba(0, 0, 0, .7));
 }
 
-/* "Musikbox" und "MC Sky Dog's": gleiche Schrift */
-.brand h1,
+/* Schrift des eigenen Textes. Darf umbrechen (lange Texte wie
+   "Sky Dog's Speckendicken" stehen dann in zwei Zeilen statt in die
+   Suchleiste zu laufen); ein einzelnes sehr langes Wort wird notfalls getrennt. */
 .brand-club {
     margin: 0;
     line-height: 1.1;
     font-size: 22px;
     font-weight: 800;
     letter-spacing: -.01em;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
 /* Mitte der Kopfzeile: Suchleiste und Hinweise zum Musikordner */

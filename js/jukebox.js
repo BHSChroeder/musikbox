@@ -585,7 +585,7 @@ const Jukebox = (() => {
         appEl.classList.toggle("locked", !Settings.get("guestControls"));   // Player-Tasten aus
         appEl.classList.toggle("pl-locked", !Settings.get("playlistEdit")); // Playlist nicht bearbeitbar
         if (!Settings.get("playlistEdit")) closeEdit();
-        // Text oben hinter "Musikbox" (in der Verwaltung unter "Einstellungen" aenderbar).
+        // Eigener Text oben links (in der Verwaltung unter "Einstellungen" aenderbar).
         // textContent statt innerHTML: Sonderzeichen wie < > werden als Text gezeigt.
         $("headline").textContent = Settings.get("headline");
         // Lupe fuer das Titelverzeichnis nur zeigen, wenn eingeschaltet

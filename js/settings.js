@@ -21,7 +21,7 @@ const Settings = (() => {
         autoplay: false,        // bei Stille Zufallstitel spielen
         autoplayMinutes: 10,    // ... nach so vielen Minuten
         colors: {},             // Farbe je Single: { "0": "green", "5": "orange", ... }
-        headline: "MC Sky Dog's", // Text oben hinter "Musikbox", z. B. "Lenas Party"
+        headline: "MC Sky Dog's", // Text oben links, z. B. "Lenas Party" (leer = kein Text)
         directory: true,        // Titelverzeichnis mit Suche (Suchleiste oben in der Mitte)
     };
 
