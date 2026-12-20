@@ -292,6 +292,96 @@ svg {
     margin-right: 8px;
 }
 
+/* ---------- Akkuanzeige links neben der Uhr (siehe setupBattery in app.js) ----------
+   Batterie-Symbol aus zwei Kaestchen: Gehaeuse mit Fuellung + kleiner Pol rechts.
+   --level (0 bis 1) setzt app.js: 0,64 = Fuellung 64 % breit. */
+.battery {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* hidden-Attribut muss gegen "display: flex" gewinnen */
+.battery[hidden] {
+    display: none;
+}
+
+.bat-icon {
+    display: flex;
+    align-items: center;
+}
+
+.bat-body {
+    position: relative;
+    width: 28px;
+    height: 14px;
+    padding: 2px;
+    border: 2px solid currentColor;
+    border-radius: 4px;
+    box-sizing: border-box;
+}
+
+.bat-fill {
+    display: block;
+    height: 100%;
+    width: calc(var(--level, 1) * 100%);
+    border-radius: 1px;
+    background: var(--c-green);
+}
+
+/* Pol rechts am Gehaeuse */
+.bat-nub {
+    width: 3px;
+    height: 6px;
+    border-radius: 0 2px 2px 0;
+    background: currentColor;
+}
+
+/* Blitz beim Laden: mittig ueber der Fuellung */
+.bat-bolt {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 9px;
+    height: 12px;
+    transform: translate(-50%, -50%);
+    fill: #fff;
+    stroke: #222;
+    stroke-width: .8px;
+    display: none;
+}
+
+.battery.charging .bat-bolt {
+    display: block;
+}
+
+/* Bis 50 %: gelb */
+.battery.mid .bat-fill {
+    background: var(--c-yellow);
+}
+
+/* Bis 20 %: rot – Zeit fuer die Powerbank */
+.battery.low {
+    color: var(--error);
+}
+
+.battery.low .bat-fill {
+    background: var(--error);
+}
+
+/* Bis 10 %: zusaetzlich langsam blinken */
+.battery.critical {
+    animation: battery-blink 1.2s ease-in-out infinite;
+}
+
+@keyframes battery-blink {
+    50% { opacity: .3; }
+}
+
 /* Quadratische Symbol-Knoepfe (Vollbild, Zahnrad, Schliessen) */
 .icon-btn {
     display: grid;
@@ -1601,6 +1691,47 @@ input[type="range"]::-moz-range-thumb {
 
     .t-btn { width: 54px; height: 46px; font-size: 19px; }
     .t-btn.small { width: 40px; height: 36px; }
+}
+
+/* Tablet hochkant (hoeher als breit, mindestens 560px breit):
+   2 Spalten mit flacheren Streifen statt einer Spalte mit grosser Schrift –
+   so stehen deutlich mehr Titel auf einer Seite (z. B. 2 x 6 statt 1 x 4).
+   Handys hochkant (schmaler als 560px) behalten eine Spalte.
+   Ob 2 Spalten wirklich passen, rechnet jukebox.js aus (Streifen mind. 200px breit). */
+@media (max-aspect-ratio: 1/1) and (min-width: 560px) {
+    .strips {
+        --strip-cols: 2;
+        --strip-min-height: 64px;
+        --title-size: 15px;
+        --artist-size: 11px;
+        --nr-size: 16px;
+    }
+
+    .strip {
+        grid-template-columns: 50px 1fr; /* Nummernleiste wieder schmaler (hochkant sonst 62px) */
+    }
+
+    /* Nummernanzeige UEBER dem Zahlenfeld statt daneben: das Zahlenfeld bekommt
+       die volle Breite (sonst nur ca. 28px je Taste, "KORREKTUR" passte nicht).
+       Anzeige und Tasten etwas flacher, damit der Bereich kaum hoeher wird. */
+    .picker {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+
+    .display-label {
+        margin-bottom: 4px;
+    }
+
+    .display-digits span {
+        width: 44px;
+        height: 36px;
+        font-size: 26px;
+    }
+
+    .keypad button {
+        height: 36px;
+    }
 }
 
 /* Niedriges Querformat (z. B. Tablet quer, Bildschirm hoechstens 700px hoch):

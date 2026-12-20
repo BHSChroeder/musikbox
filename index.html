@@ -55,6 +55,17 @@
                 <span class="folder-status" id="folderStatus" hidden></span>
             </div>
             <div class="topbar-buttons">
+                <!-- Akkustand (nur wenn das Geraet einen Akku meldet, siehe app.js) -->
+                <div class="battery" id="battery" hidden>
+                    <span class="bat-icon">
+                        <span class="bat-body">
+                            <span class="bat-fill"></span>
+                            <svg class="bat-bolt" viewBox="0 0 10 14" aria-hidden="true"><path d="M6 0L0 8h4l-1 6 7-9H6z" /></svg>
+                        </span>
+                        <span class="bat-nub"></span>
+                    </span>
+                    <span class="bat-text" id="batteryText"></span>
+                </div>
                 <div class="clock" id="clock"></div>
                 <button class="icon-btn" id="btnFullscreen" title="Vollbild"><svg><use href="#i-expand" /></svg></button>
                 <button class="icon-btn" id="btnAdmin" title="Verwaltung"><svg><use href="#i-gear" /></svg></button>

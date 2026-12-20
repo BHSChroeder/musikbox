@@ -27,6 +27,7 @@
 
     setupFullscreen();
     setupWakeLock();
+    setupBattery();
     registerServiceWorker();
 
     // Musikordner im Hintergrund abgleichen (die Box ist waehrenddessen schon bedienbar)
@@ -90,6 +91,58 @@ function setupWakeLock() {
     // Erst nach einer Beruehrung erlaubt; nach dem Zurueckkehren zur App erneut anfordern
     document.addEventListener("pointerdown", request);
     document.addEventListener("visibilitychange", request);
+}
+
+// ---------------------------------------------------------------------
+// Akkustand oben rechts neben der Uhr (z. B. Tablet an der Powerbank)
+//
+// navigator.getBattery() gibt es in Chrome und Edge, auch auf Android.
+// Firefox und iPhone/iPad kennen es nicht – dann bleibt die Anzeige weg.
+//
+// Ein PC OHNE Akku meldet "100 %, am Strom, Ladezeit 0". Das sieht genauso
+// aus wie ein voll geladenes Tablet am Ladekabel. Darum: Steht es beim Start
+// so da, bleibt die Anzeige weg, bis sich etwas aendert (Stecker raus,
+// Akku sinkt). Ein PC ohne Akku aendert sich nie – dort bleibt sie aus.
+//
+// Farben (CSS-Klassen): ueber 50 % gruen, bis 50 % gelb ("mid"),
+// bis 20 % rot ("low"), bis 10 % zusaetzlich blinkend ("critical").
+// Beim Laden ("charging") ein Blitz im Symbol und immer gruen.
+// ---------------------------------------------------------------------
+async function setupBattery() {
+    const box = document.getElementById("battery");
+    const text = document.getElementById("batteryText");
+    if (!navigator.getBattery) return;
+
+    let battery;
+    try {
+        battery = await navigator.getBattery();
+    } catch (_) {
+        return; // z. B. per Doppelklick gestartet: dort darf die Seite das nicht
+    }
+
+    const looksLikeNoBattery = () => battery.charging && battery.level === 1 && battery.chargingTime === 0;
+    let realBattery = !looksLikeNoBattery();
+
+    function show() {
+        if (!looksLikeNoBattery()) realBattery = true;
+        box.hidden = !realBattery;
+        if (!realBattery) return;
+
+        const percent = Math.round(battery.level * 100);
+        const charging = battery.charging;
+        box.style.setProperty("--level", battery.level);   // Fuellstand im Symbol
+        box.classList.toggle("charging", charging);
+        box.classList.toggle("mid", !charging && percent > 20 && percent <= 50);
+        box.classList.toggle("low", !charging && percent <= 20);
+        box.classList.toggle("critical", !charging && percent <= 10);
+        text.textContent = `${percent} %`;
+        box.title = charging ? `Akku ${percent} % – wird geladen` : `Akku ${percent} %`;
+    }
+
+    // Der Browser meldet sich von selbst, wenn sich etwas aendert
+    ["levelchange", "chargingchange", "chargingtimechange", "dischargingtimechange"]
+        .forEach((name) => battery.addEventListener(name, show));
+    show();
 }
 
 // ---------------------------------------------------------------------
