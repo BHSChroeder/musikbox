@@ -12,7 +12,7 @@
 // VERSION nach Aenderungen an der Dateiliste hochzaehlen.
 // =====================================================================
 
-const VERSION = "musikbox-v56";
+const VERSION = "musikbox-v57";
 
 const FILES = [
     "./",

@@ -612,6 +612,25 @@ const Jukebox = (() => {
             if (btn) pressKey(btn.dataset.key);
         });
 
+        // Taste sinkt SOFORT beim Beruehren ein (Klasse "pressed", siehe CSS).
+        // Chrome auf Android zeigt den Zustand :active absichtlich verzoegert
+        // (wartet ab, ob gescrollt wird) – auf alten Tablets wirkte das traege.
+        // Mindestens PRESS_MIN_MS sichtbar, damit auch ein kurzer Tipp zu sehen ist.
+        const PRESS_MIN_MS = 120;
+        keypadEl.addEventListener("pointerdown", (e) => {
+            const btn = e.target.closest("button[data-key]");
+            if (!btn) return;
+            btn.classList.add("pressed");
+            btn.pressedAt = Date.now();
+        });
+        const releaseKeys = () => {
+            keypadEl.querySelectorAll("button.pressed").forEach((btn) => {
+                const wait = Math.max(0, PRESS_MIN_MS - (Date.now() - btn.pressedAt));
+                setTimeout(() => btn.classList.remove("pressed"), wait);
+            });
+        };
+        ["pointerup", "pointercancel", "pointerleave"].forEach((name) => keypadEl.addEventListener(name, releaseKeys));
+
         // ------- Blaettern -------
         $("btnPrev").addEventListener("click", () => turnPage(-1));
         $("btnNext").addEventListener("click", () => turnPage(+1));

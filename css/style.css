@@ -800,7 +800,10 @@ svg {
 }
 
 /* Gedrueckt: Taste sinkt 5px ein, die Dicke verschwindet, Chrom wird dunkler */
-.keypad button:active {
+/* :active = Maus/Finger drueckt; .pressed setzt jukebox.js sofort beim Beruehren
+   (Touch: Chrome zeigt :active sonst verzoegert) */
+.keypad button:active,
+.keypad button.pressed {
     transform: translateY(2px);
     box-shadow: 0 0 0 #4b4b4b, 0 1px 3px rgba(0, 0, 0, .55);
     background: linear-gradient(#e6e6e6, #b0b0b0 30%, #7d7d7d 50%, #c4c4c4 70%, #888);
@@ -1792,6 +1795,24 @@ input[type="range"]::-moz-range-thumb {
 
     .keypad .key-reset {
         font-size: 13px;
+    }
+}
+
+/* Touch-Geraete (Finger statt Maus, z. B. Tablet): leichter fuer alte Geraete.
+   - Kein Milchglas (backdrop-filter): muss sonst bei jedem Tastendruck neu
+     berechnet werden – auf dem dunklen Hintergrund sieht man es kaum.
+   - Tasten ohne Uebergangs-Animation, damit sie sofort einsinken.
+   - touch-action: manipulation = Browser wartet nicht auf einen Doppeltipp.
+   PCs mit Maus sind davon nicht betroffen. */
+@media (pointer: coarse) {
+    .card {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+
+    .keypad button {
+        transition: none;
+        touch-action: manipulation;
     }
 }
 
