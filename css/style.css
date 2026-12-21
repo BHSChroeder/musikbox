@@ -1753,10 +1753,18 @@ input[type="range"]::-moz-range-thumb {
         gap: 8px;
     }
 
-    /* Blaetter-Balken links/rechts schmaler (28 statt 44px) – mehr Breite fuer die Titel */
+    /* Blaetter-Balken links/rechts schmaler (28 statt 44px) und naeher am Rand
+       (Kasten innen links/rechts 4 statt 12px, Abstand zu den Streifen 6 statt 8px,
+       Bildschirmrand 8 statt 14px) – so werden die Titelstreifen breiter. */
+    .app {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
     .selector {
         grid-template-columns: 28px 1fr 28px;
-        gap: 8px;
+        gap: 6px;
+        padding: 10px 4px;
     }
 
     .page-btn {
@@ -1788,10 +1796,18 @@ input[type="range"]::-moz-range-thumb {
         --nr-size: 17px;        /* sonst 15px */
     }
 
-    /* Blaetter-Balken links/rechts schmaler (28 statt 44px) – mehr Breite fuer die Titel */
+    /* Blaetter-Balken links/rechts schmaler (28 statt 44px) und naeher am Rand
+       (Kasten innen links/rechts 4 statt 12px, Abstand zu den Streifen 6 statt 8px,
+       Bildschirmrand 8 statt 14px) – so werden die Titelstreifen breiter. */
+    .app {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
     .selector {
         grid-template-columns: 28px 1fr 28px;
-        gap: 8px;
+        gap: 6px;
+        padding: 10px 4px;
     }
 
     .page-btn {
