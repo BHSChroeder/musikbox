@@ -1752,6 +1752,16 @@ input[type="range"]::-moz-range-thumb {
         padding: 0 12px;
         gap: 8px;
     }
+
+    /* Blaetter-Balken links/rechts schmaler (28 statt 44px) – mehr Breite fuer die Titel */
+    .selector {
+        grid-template-columns: 28px 1fr 28px;
+        gap: 8px;
+    }
+
+    .page-btn {
+        font-size: 20px;
+    }
 }
 
 /* Niedriges Querformat (z. B. Tablet quer, Bildschirm hoechstens 700px hoch):
@@ -1776,6 +1786,16 @@ input[type="range"]::-moz-range-thumb {
         --title-size: 17px;     /* sonst 14px */
         --artist-size: 12.5px;  /* sonst 10,5px */
         --nr-size: 17px;        /* sonst 15px */
+    }
+
+    /* Blaetter-Balken links/rechts schmaler (28 statt 44px) – mehr Breite fuer die Titel */
+    .selector {
+        grid-template-columns: 28px 1fr 28px;
+        gap: 8px;
+    }
+
+    .page-btn {
+        font-size: 20px;
     }
 
     /* Player-Leiste flacher: Tasten 32 statt 44px hoch, weniger Rand.
