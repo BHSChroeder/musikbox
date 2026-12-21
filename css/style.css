@@ -1710,7 +1710,8 @@ input[type="range"]::-moz-range-thumb {
 @media (max-aspect-ratio: 1/1) and (min-width: 560px) {
     .strips {
         --strip-cols: 2;
-        --strip-min-height: 64px;
+        gap: 4px;
+        --strip-min-height: 56px;
         --title-size: 15px;
         --artist-size: 11px;
         --nr-size: 16px;
@@ -1718,6 +1719,18 @@ input[type="range"]::-moz-range-thumb {
 
     .strip {
         grid-template-columns: 50px 1fr; /* Nummernleiste wieder schmaler (hochkant sonst 62px) */
+    }
+
+    /* Engere Abstaende = mehr Titel auf einer Seite: Streifen 4 statt 10px
+       auseinander, Titel/Interpret innen 8 statt 12px Rand, oben/unten 2px. */
+    .strip-title,
+    .strip-artist {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
+    .strip-body {
+        padding: 2px 0;
     }
 
     /* Nummernanzeige UEBER dem Zahlenfeld statt daneben: das Zahlenfeld bekommt
@@ -1790,10 +1803,23 @@ input[type="range"]::-moz-range-thumb {
        Den Platz dafuer gibt die flachere Player-Leiste (siehe unten).
        jukebox.js rechnet die Zeilenzahl aus der Mindesthoehe aus. */
     .strips {
-        --strip-min-height: 72px;
+        gap: 4px;
+        --strip-min-height: 66px;
         --title-size: 17px;     /* sonst 14px */
         --artist-size: 12.5px;  /* sonst 10,5px */
         --nr-size: 17px;        /* sonst 15px */
+    }
+
+    /* Engere Abstaende = mehr Titel auf einer Seite: Streifen 4 statt 10px
+       auseinander, Titel/Interpret innen 8 statt 12px Rand, oben/unten 2px. */
+    .strip-title,
+    .strip-artist {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
+    .strip-body {
+        padding: 2px 0;
     }
 
     /* Blaetter-Balken links/rechts schmaler (28 statt 44px) und naeher am Rand
